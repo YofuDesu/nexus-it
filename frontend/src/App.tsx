@@ -1,42 +1,82 @@
-import { useState } from 'react'
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router'
 import { useAuth } from './context/AuthContext'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import type { LoginCredentials, Role } from './services/authService'
+import DashboardPage from './pages/DashboardPage'
+import {
+  GuestRoute,
+  ProtectedRoute,
+} from './routes/RouteGuards'
 
-const roleLabels: Record<Role, string> = {
-  administrator: 'Administrator',
-  technician: 'IT Technician',
-  requester: 'Requester',
+function LoginRoute() {
+  const { signIn } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const state = location.state as {
+    registeredEmail?: string
+  } | null
+
+  const registeredEmail =
+    typeof state?.registeredEmail === 'string'
+      ? state.registeredEmail
+      : ''
+
+  return (
+    <LoginPage
+      registeredEmail={registeredEmail}
+      onLogin={signIn}
+      onRegister={() => navigate('/register')}
+    />
+  )
+}
+
+function RegisterRoute() {
+  const navigate = useNavigate()
+
+  return (
+    <RegisterPage
+      onBack={() => navigate('/login')}
+      onRegistered={(email) => {
+        navigate('/login', {
+          replace: true,
+          state: {
+            registeredEmail: email,
+          },
+        })
+      }}
+    />
+  )
+}
+
+function NotFoundPage() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-white">
+      <h1 className="text-5xl font-bold">404</h1>
+
+      <p className="text-slate-400">
+        The requested page could not be found.
+      </p>
+
+      <Link
+        to="/"
+        className="rounded-lg bg-blue-600 px-4 py-2 hover:bg-blue-500"
+      >
+        Return home
+      </Link>
+    </main>
+  )
 }
 
 function App() {
-  const {
-    user,
-    loading,
-    error,
-    loggingOut,
-    signIn,
-    signOut,
-  } = useAuth()
-
-  const [showRegistration, setShowRegistration] = useState(false)
-  const [registeredEmail, setRegisteredEmail] = useState('')
-
-  async function handleLogin(credentials: LoginCredentials) {
-    await signIn(credentials)
-    setRegisteredEmail('')
-  }
-
-  function handleOpenRegistration() {
-    setRegisteredEmail('')
-    setShowRegistration(true)
-  }
-
-  function handleRegistrationSuccess(email: string) {
-    setRegisteredEmail(email)
-    setShowRegistration(false)
-  }
+  const { user, loading, error } = useAuth()
 
   if (loading) {
     return (
@@ -62,56 +102,29 @@ function App() {
     )
   }
 
-  if (!user) {
-    if (showRegistration) {
-      return (
-        <RegisterPage
-          onBack={() => setShowRegistration(false)}
-          onRegistered={handleRegistrationSuccess}
-        />
-      )
-    }
-
-    return (
-      <LoginPage
-        registeredEmail={registeredEmail}
-        onLogin={handleLogin}
-        onRegister={handleOpenRegistration}
-      />
-    )
-  }
-
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
-      <section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8">
-        <h1 className="text-3xl font-bold">
-          Welcome, {user.name}
-        </h1>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={user ? '/dashboard' : '/login'}
+            replace
+          />
+        }
+      />
 
-        <p className="mt-3 text-slate-400">
-          {user.email}
-        </p>
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<LoginRoute />} />
+        <Route path="/register" element={<RegisterRoute />} />
+      </Route>
 
-        <p className="mt-2 font-medium text-blue-400">
-          {roleLabels[user.role]}
-        </p>
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<DashboardPage />} />
+      </Route>
 
-        {error && (
-          <p role="alert" className="mt-4 text-sm text-red-400">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="button"
-          onClick={signOut}
-          disabled={loggingOut}
-          className="mt-8 w-full rounded-lg bg-red-600 p-3 font-medium hover:bg-red-500 disabled:opacity-50"
-        >
-          {loggingOut ? 'Signing out...' : 'Sign out'}
-        </button>
-      </section>
-    </main>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   )
 }
 
