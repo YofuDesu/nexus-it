@@ -1,9 +1,66 @@
+
+import { useEffect, useState } from 'react'
+import { getHealthStatus } from './services/healthService'
+
+type ConnectionStatus = 'loading' | 'online' | 'offline'
+
+const statusConfig = {
+  loading: {
+    label: 'Connecting...',
+    message: 'Checking backend availability...',
+    badge: 'bg-yellow-500/10 text-yellow-400',
+    text: 'text-yellow-400',
+  },
+  online: {
+    label: 'API Online',
+    message: 'Backend connected successfully',
+    badge: 'bg-emerald-500/10 text-emerald-400',
+    text: 'text-emerald-400',
+  },
+  offline: {
+    label: 'API Offline',
+    message: 'Unable to connect to backend',
+    badge: 'bg-red-500/10 text-red-400',
+    text: 'text-red-400',
+  },
+}
+
 function App() {
+  const [status, setStatus] =
+    useState<ConnectionStatus>('loading')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function checkBackend() {
+      try {
+        await getHealthStatus(controller.signal)
+
+        if (!controller.signal.aborted) {
+          setStatus('online')
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setStatus('offline')
+        }
+      }
+    }
+
+    void checkBackend()
+
+    return () => controller.abort()
+  }, [])
+
+  const currentStatus = statusConfig[status]
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
       <div className="w-full max-w-xl text-center">
-        <span className="rounded-full bg-blue-500/10 px-4 py-2 text-sm font-medium text-blue-400">
-          System Online
+        <span
+          role="status"
+          className={`rounded-full px-4 py-2 text-sm font-medium ${currentStatus.badge}`}
+        >
+          {currentStatus.label}
         </span>
 
         <h1 className="mt-6 text-5xl font-bold tracking-tight">
@@ -15,8 +72,8 @@ function App() {
         </p>
 
         <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
-          <p className="font-medium text-emerald-400">
-            Frontend initialized successfully
+          <p className={`font-medium ${currentStatus.text}`}>
+            {currentStatus.message}
           </p>
 
           <p className="mt-2 text-sm text-slate-400">
