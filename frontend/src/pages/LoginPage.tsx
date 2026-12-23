@@ -1,0 +1,119 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { AuthApiError, login } from '../services/authService'
+import type { User } from '../services/authService'
+
+interface LoginPageProps {
+  onLogin: (user: User) => void
+}
+
+export default function LoginPage({ onLogin }: LoginPageProps) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    setError('')
+    setLoading(true)
+
+    try {
+      const response = await login({
+        email,
+        password,
+      })
+
+      onLogin(response.user)
+    } catch (error) {
+      setError(
+        error instanceof AuthApiError
+          ? error.message
+          : 'Unable to connect to Nexus IT. Please try again.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
+      <div className="w-full max-w-md">
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold">
+            Nexus <span className="text-blue-500">IT</span>
+          </h1>
+
+          <p className="mt-2 text-sm text-slate-400">
+            IT Service Desk & Asset Management
+          </p>
+        </div>
+
+        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
+          <h2 className="text-2xl font-semibold">
+            Welcome back
+          </h2>
+
+          <p className="mt-2 text-sm text-slate-400">
+            Sign in to your IT service desk.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            {error && (
+              <div
+                role="alert"
+                className="rounded-lg bg-red-500/10 p-3 text-sm text-red-400"
+              >
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="email" className="mb-2 block text-sm">
+                Email address
+              </label>
+
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                placeholder="name@example.com"
+                required
+                disabled={loading}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="mb-2 block text-sm">
+                Password
+              </label>
+
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+                disabled={loading}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-blue-600 p-3 font-medium transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? 'Signing in...' : 'Sign in'}
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  )
+}
