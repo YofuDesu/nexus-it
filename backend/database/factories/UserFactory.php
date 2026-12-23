@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,16 +31,33 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role_id' => fn () => Role::query()
+                ->where('slug', 'requester')
+                ->firstOrFail()
+                ->getKey(),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Indicate that the user's email address should be unverified.
      */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Assign a specific role to the generated user.
+     */
+    public function withRole(string $slug): static
+    {
+        return $this->state([
+            'role_id' => fn () => Role::query()
+                ->where('slug', $slug)
+                ->firstOrFail()
+                ->getKey(),
         ]);
     }
 }
