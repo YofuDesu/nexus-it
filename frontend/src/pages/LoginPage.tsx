@@ -5,10 +5,16 @@ import type { User } from '../services/authService'
 
 interface LoginPageProps {
   onLogin: (user: User) => void
+  onRegister: () => void
+  registeredEmail: string
 }
 
-export default function LoginPage({ onLogin }: LoginPageProps) {
-  const [email, setEmail] = useState('')
+export default function LoginPage({
+  onLogin,
+  onRegister,
+  registeredEmail,
+}: LoginPageProps) {
+  const [email, setEmail] = useState(registeredEmail)
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -40,6 +46,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
       <div className="w-full max-w-md">
+        {/* Application branding */}
         <div className="mb-8 text-center">
           <h1 className="text-4xl font-bold">
             Nexus <span className="text-blue-500">IT</span>
@@ -50,6 +57,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
           </p>
         </div>
 
+        {/* Login card */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
           <h2 className="text-2xl font-semibold">
             Welcome back
@@ -59,6 +67,16 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             Sign in to your IT service desk.
           </p>
 
+          {registeredEmail && (
+            <p
+              role="status"
+              className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-400"
+            >
+              Account created successfully. You can now sign in.
+            </p>
+          )}
+
+          {/* Login form */}
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             {error && (
               <div
@@ -76,6 +94,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
               <input
                 id="email"
+                name="email"
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -94,6 +113,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
               <input
                 id="password"
+                name="password"
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -112,6 +132,20 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
+
+          {/* Registration navigation */}
+          <p className="mt-6 text-center text-sm text-slate-400">
+            Don't have an account?{' '}
+
+            <button
+              type="button"
+              onClick={onRegister}
+              disabled={loading}
+              className="font-medium text-blue-400 hover:underline"
+            >
+              Create account
+            </button>
+          </p>
         </section>
       </div>
     </main>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
 import {
   AuthApiError,
   getCurrentUser,
@@ -14,11 +15,17 @@ const roleLabels: Record<Role, string> = {
 }
 
 function App() {
+  // Authentication state
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
 
+  // Registration state
+  const [showRegistration, setShowRegistration] = useState(false)
+  const [registeredEmail, setRegisteredEmail] = useState('')
+
+  // Restore the authentication session
   useEffect(() => {
     let active = true
 
@@ -47,6 +54,12 @@ function App() {
     }
   }, [])
 
+  // Authentication handlers
+  function handleLogin(authenticatedUser: User) {
+    setUser(authenticatedUser)
+    setRegisteredEmail('')
+  }
+
   async function handleLogout() {
     setLoggingOut(true)
     setError('')
@@ -65,6 +78,18 @@ function App() {
     }
   }
 
+  // Registration handlers
+  function handleOpenRegistration() {
+    setRegisteredEmail('')
+    setShowRegistration(true)
+  }
+
+  function handleRegistrationSuccess(email: string) {
+    setRegisteredEmail(email)
+    setShowRegistration(false)
+  }
+
+  // Loading screen
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
@@ -73,12 +98,14 @@ function App() {
     )
   }
 
+  // Session error screen
   if (!user && error) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-white">
         <p role="alert">{error}</p>
 
         <button
+          type="button"
           onClick={() => window.location.reload()}
           className="rounded-lg bg-blue-600 px-4 py-2 hover:bg-blue-500"
         >
@@ -88,10 +115,27 @@ function App() {
     )
   }
 
+  // Guest screens
   if (!user) {
-    return <LoginPage onLogin={setUser} />
+    if (showRegistration) {
+      return (
+        <RegisterPage
+          onBack={() => setShowRegistration(false)}
+          onRegistered={handleRegistrationSuccess}
+        />
+      )
+    }
+
+    return (
+      <LoginPage
+        registeredEmail={registeredEmail}
+        onLogin={handleLogin}
+        onRegister={handleOpenRegistration}
+      />
+    )
   }
 
+  // Authenticated account screen
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
       <section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8">
@@ -114,6 +158,7 @@ function App() {
         )}
 
         <button
+          type="button"
           onClick={handleLogout}
           disabled={loggingOut}
           className="mt-8 w-full rounded-lg bg-red-600 p-3 font-medium hover:bg-red-500 disabled:opacity-50"
