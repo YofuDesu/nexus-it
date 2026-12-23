@@ -1,12 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useAuth } from './context/AuthContext'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import {
-  AuthApiError,
-  getCurrentUser,
-  logout,
-} from './services/authService'
-import type { Role, User } from './services/authService'
+import type { LoginCredentials, Role } from './services/authService'
 
 const roleLabels: Record<Role, string> = {
   administrator: 'Administrator',
@@ -15,70 +11,23 @@ const roleLabels: Record<Role, string> = {
 }
 
 function App() {
-  // Authentication state
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [loggingOut, setLoggingOut] = useState(false)
+  const {
+    user,
+    loading,
+    error,
+    loggingOut,
+    signIn,
+    signOut,
+  } = useAuth()
 
-  // Registration state
   const [showRegistration, setShowRegistration] = useState(false)
   const [registeredEmail, setRegisteredEmail] = useState('')
 
-  // Restore the authentication session
-  useEffect(() => {
-    let active = true
-
-    async function restoreSession() {
-      try {
-        const currentUser = await getCurrentUser()
-
-        if (active) {
-          setUser(currentUser)
-        }
-      } catch {
-        if (active) {
-          setError('Unable to check your session.')
-        }
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void restoreSession()
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  // Authentication handlers
-  function handleLogin(authenticatedUser: User) {
-    setUser(authenticatedUser)
+  async function handleLogin(credentials: LoginCredentials) {
+    await signIn(credentials)
     setRegisteredEmail('')
   }
 
-  async function handleLogout() {
-    setLoggingOut(true)
-    setError('')
-
-    try {
-      await logout()
-      setUser(null)
-    } catch (error) {
-      if (error instanceof AuthApiError && error.status === 401) {
-        setUser(null)
-      } else {
-        setError('Logout failed. Please try again.')
-      }
-    } finally {
-      setLoggingOut(false)
-    }
-  }
-
-  // Registration handlers
   function handleOpenRegistration() {
     setRegisteredEmail('')
     setShowRegistration(true)
@@ -89,7 +38,6 @@ function App() {
     setShowRegistration(false)
   }
 
-  // Loading screen
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
@@ -98,7 +46,6 @@ function App() {
     )
   }
 
-  // Session error screen
   if (!user && error) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-white">
@@ -115,7 +62,6 @@ function App() {
     )
   }
 
-  // Guest screens
   if (!user) {
     if (showRegistration) {
       return (
@@ -135,7 +81,6 @@ function App() {
     )
   }
 
-  // Authenticated account screen
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
       <section className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8">
@@ -159,7 +104,7 @@ function App() {
 
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={signOut}
           disabled={loggingOut}
           className="mt-8 w-full rounded-lg bg-red-600 p-3 font-medium hover:bg-red-500 disabled:opacity-50"
         >

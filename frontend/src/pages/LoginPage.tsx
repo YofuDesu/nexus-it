@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { AuthApiError, login } from '../services/authService'
-import type { User } from '../services/authService'
+import { AuthApiError } from '../services/authService'
+import type { LoginCredentials } from '../services/authService'
 
 interface LoginPageProps {
-  onLogin: (user: User) => void
+  onLogin: (credentials: LoginCredentials) => Promise<void>
   onRegister: () => void
   registeredEmail: string
 }
@@ -26,22 +26,20 @@ export default function LoginPage({
     setLoading(true)
 
     try {
-      const response = await login({
+        await onLogin({
         email,
         password,
-      })
-
-      onLogin(response.user)
+        })
     } catch (error) {
-      setError(
+        setError(
         error instanceof AuthApiError
-          ? error.message
-          : 'Unable to connect to Nexus IT. Please try again.',
-      )
+            ? error.message
+            : 'Unable to connect to Nexus IT. Please try again.',
+        )
     } finally {
-      setLoading(false)
+        setLoading(false)
     }
-  }
+    }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
