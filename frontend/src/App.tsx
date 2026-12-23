@@ -1,91 +1,130 @@
+import {
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router'
+import { useAuth } from './context/AuthContext'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import DashboardPage from './pages/DashboardPage'
+import {
+  GuestRoute,
+  ProtectedRoute,
+} from './routes/RouteGuards'
 
-import { useEffect, useState } from 'react'
-import { getHealthStatus } from './services/healthService'
+function LoginRoute() {
+  const { signIn } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
 
-type ConnectionStatus = 'loading' | 'online' | 'offline'
+  const state = location.state as {
+    registeredEmail?: string
+  } | null
 
-const statusConfig = {
-  loading: {
-    label: 'Connecting...',
-    message: 'Checking backend availability...',
-    badge: 'bg-yellow-500/10 text-yellow-400',
-    text: 'text-yellow-400',
-  },
-  online: {
-    label: 'API Online',
-    message: 'Backend connected successfully',
-    badge: 'bg-emerald-500/10 text-emerald-400',
-    text: 'text-emerald-400',
-  },
-  offline: {
-    label: 'API Offline',
-    message: 'Unable to connect to backend',
-    badge: 'bg-red-500/10 text-red-400',
-    text: 'text-red-400',
-  },
+  const registeredEmail =
+    typeof state?.registeredEmail === 'string'
+      ? state.registeredEmail
+      : ''
+
+  return (
+    <LoginPage
+      registeredEmail={registeredEmail}
+      onLogin={signIn}
+      onRegister={() => navigate('/register')}
+    />
+  )
+}
+
+function RegisterRoute() {
+  const navigate = useNavigate()
+
+  return (
+    <RegisterPage
+      onBack={() => navigate('/login')}
+      onRegistered={(email) => {
+        navigate('/login', {
+          replace: true,
+          state: {
+            registeredEmail: email,
+          },
+        })
+      }}
+    />
+  )
+}
+
+function NotFoundPage() {
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-white">
+      <h1 className="text-5xl font-bold">404</h1>
+
+      <p className="text-slate-400">
+        The requested page could not be found.
+      </p>
+
+      <Link
+        to="/"
+        className="rounded-lg bg-blue-600 px-4 py-2 hover:bg-blue-500"
+      >
+        Return home
+      </Link>
+    </main>
+  )
 }
 
 function App() {
-  const [status, setStatus] =
-    useState<ConnectionStatus>('loading')
+  const { user, loading, error } = useAuth()
 
-  useEffect(() => {
-    const controller = new AbortController()
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
+        Checking session...
+      </main>
+    )
+  }
 
-    async function checkBackend() {
-      try {
-        await getHealthStatus(controller.signal)
+  if (!user && error) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-white">
+        <p role="alert">{error}</p>
 
-        if (!controller.signal.aborted) {
-          setStatus('online')
-        }
-      } catch {
-        if (!controller.signal.aborted) {
-          setStatus('offline')
-        }
-      }
-    }
-
-    void checkBackend()
-
-    return () => controller.abort()
-  }, [])
-
-  const currentStatus = statusConfig[status]
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-lg bg-blue-600 px-4 py-2 hover:bg-blue-500"
+        >
+          Try again
+        </button>
+      </main>
+    )
+  }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-white">
-      <div className="w-full max-w-xl text-center">
-        <span
-          role="status"
-          className={`rounded-full px-4 py-2 text-sm font-medium ${currentStatus.badge}`}
-        >
-          {currentStatus.label}
-        </span>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={user ? '/dashboard' : '/login'}
+            replace
+          />
+        }
+      />
 
-        <h1 className="mt-6 text-5xl font-bold tracking-tight">
-          Nexus <span className="text-blue-500">IT</span>
-        </h1>
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<LoginRoute />} />
+        <Route path="/register" element={<RegisterRoute />} />
+      </Route>
 
-        <p className="mt-4 text-lg text-slate-400">
-          IT Service Desk & Asset Management System
-        </p>
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<DashboardPage />} />
+      </Route>
 
-        <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
-          <p className={`font-medium ${currentStatus.text}`}>
-            {currentStatus.message}
-          </p>
-
-          <p className="mt-2 text-sm text-slate-400">
-            React · TypeScript · Tailwind CSS
-          </p>
-        </div>
-
-        <p className="mt-8 text-xs text-slate-500">
-          Nexus IT — Currently in development
-        </p>
-      </div>
-    </main>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   )
 }
 
