@@ -12,3 +12,6 @@ Route::get('/health', function () {
 
 Route::post('/auth/register', [AuthController::class, 'register'])
     ->middleware('throttle:5,1');
+
+Route::get('/auth/me', [AuthController::class, 'me'])
+    ->middleware('auth:sanctum');
