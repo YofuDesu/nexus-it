@@ -1,0 +1,31 @@
+const paths = {
+  grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  ticket: 'M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6z M15 6v2m0 3v2m0 3v2',
+  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
+  panel: 'M3 4h18v16H3z M9 4v16',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  close: 'M6 6l12 12M6 18 18 6',
+  down: 'M6 9l6 6 6-6',
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  logout: 'M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5',
+  refresh: 'M20 10a8 8 0 1 0 0 5M20 4v6h-6',
+}
+
+export default function Icon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d={paths[name]} />
+    </svg>
+  )
+}

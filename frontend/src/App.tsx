@@ -9,6 +9,9 @@ import {
 import { useAuth } from './context/AuthContext'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
+import AppLayout from './layouts/AppLayout'
+import AccountPage from './pages/AccountPage'
+import TicketsPage from './pages/TicketsPage'
 import DashboardPage from './pages/DashboardPage'
 import {
   GuestRoute,
@@ -120,7 +123,11 @@ function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/tickets" element={<TicketsPage />} />
+          <Route path="/account" element={<AccountPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
