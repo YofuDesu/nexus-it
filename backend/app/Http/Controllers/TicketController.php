@@ -6,6 +6,7 @@ use App\Enums\TicketStatus;
 use App\Http\Requests\AssignTicketRequest;
 use App\Http\Requests\IndexTicketRequest;
 use App\Http\Requests\StoreTicketRequest;
+use App\Http\Requests\UpdateTicketStatusRequest;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -231,6 +232,63 @@ class TicketController extends Controller
                     ]
                     : null,
 
+                'updated_at' => $ticket->updated_at,
+            ],
+        ]);
+    }
+
+    public function updateStatus(
+        UpdateTicketStatusRequest $request,
+        Ticket $ticket
+    ): JsonResponse {
+        $newStatus = TicketStatus::from(
+            $request->validated()['status']
+        );
+
+        $ticket = DB::transaction(function () use ($ticket, $newStatus) {
+            $ticket = Ticket::query()
+                ->lockForUpdate()
+                ->findOrFail($ticket->id);
+
+            $currentStatus = $ticket->status;
+
+            if (! $currentStatus->canTransitionTo($newStatus)) {
+                abort(
+                    409,
+                    "Cannot transition from {$currentStatus->value} to {$newStatus->value}."
+                );
+            }
+
+            $ticket->status = $newStatus;
+
+            if ($newStatus === TicketStatus::Resolved) {
+                $ticket->resolved_at = now();
+            }
+
+            if ($newStatus === TicketStatus::Closed) {
+                $ticket->closed_at = now();
+            }
+
+            if (
+                $currentStatus === TicketStatus::Resolved
+                && $newStatus === TicketStatus::InProgress
+            ) {
+                $ticket->resolved_at = null;
+            }
+
+            $ticket->save();
+
+            return $ticket;
+        });
+
+        return response()->json([
+            'message' => 'Ticket status updated successfully.',
+
+            'data' => [
+                'id' => $ticket->id,
+                'status' => $ticket->status->value,
+                'resolved_at' => $ticket->resolved_at,
+                'closed_at' => $ticket->closed_at,
                 'updated_at' => $ticket->updated_at,
             ],
         ]);

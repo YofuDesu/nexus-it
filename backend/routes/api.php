@@ -28,4 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::patch('/tickets/{ticket}/assignment', [TicketController::class, 'assign'])
         ->whereNumber('ticket');
+
+    Route::patch('/tickets/{ticket}/status', [TicketController::class, 'updateStatus'])
+        ->whereNumber('ticket');
 });
