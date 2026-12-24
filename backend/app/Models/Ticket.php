@@ -56,4 +56,10 @@ class Ticket extends Model
         return $this->hasMany(TicketComment::class)
             ->where('is_internal', false);
     }
+
+    public function internalNotes(): HasMany
+    {
+        return $this->hasMany(TicketComment::class)
+            ->where('is_internal', true);
+    }
 }

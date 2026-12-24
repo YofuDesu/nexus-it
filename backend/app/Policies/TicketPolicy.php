@@ -35,6 +35,16 @@ class TicketPolicy
         return $this->view($user, $ticket);
     }
 
+    public function viewInternalNotes(User $user, Ticket $ticket): bool
+    {
+        return $this->isStaff($user);
+    }
+
+    public function createInternalNote(User $user, Ticket $ticket): bool
+    {
+        return $this->isStaff($user);
+    }
+
     public function create(User $user): bool
     {
         return $this->viewAny($user);
