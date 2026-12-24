@@ -5,6 +5,7 @@ use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketNoteController;
 use App\Http\Controllers\UpdateTicketPriorityController;
+use App\Http\Controllers\TicketActivityController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -45,12 +46,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])
         ->whereNumber('ticket');
 
-        Route::get('/tickets/{ticket}/notes', [TicketNoteController::class, 'index'])
+    Route::get('/tickets/{ticket}/notes', [TicketNoteController::class, 'index'])
         ->whereNumber('ticket')
         ->can('viewInternalNotes', 'ticket');
 
     Route::post('/tickets/{ticket}/notes', [TicketNoteController::class, 'store'])
         ->whereNumber('ticket')
         ->can('createInternalNote', 'ticket');
+    
+    Route::get(
+        '/tickets/{ticket}/activities',
+        [TicketActivityController::class, 'index']
+    )->whereNumber('ticket');
 
 });
