@@ -17,5 +17,7 @@ Route::post('/auth/register', [AuthController::class, 'register'])
 Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
-Route::post('/tickets', [TicketController::class, 'store'])
-    ->middleware('auth:sanctum');
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/tickets', [TicketController::class, 'index']);
+    Route::post('/tickets', [TicketController::class, 'store']);
+});

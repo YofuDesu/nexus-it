@@ -16,6 +16,11 @@ class TicketPolicy
         ], true);
     }
 
+    public function viewAll(User $user): bool
+    {
+        return $this->isStaff($user);
+    }
+
     public function view(User $user, Ticket $ticket): bool
     {
         return $this->isStaff($user)

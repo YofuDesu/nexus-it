@@ -2,12 +2,96 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\IndexTicketRequest;
 use App\Http\Requests\StoreTicketRequest;
 use App\Models\Ticket;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 
 class TicketController extends Controller
 {
+    public function index(IndexTicketRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $filters = $request->validated();
+
+        $query = Ticket::query()
+            ->with([
+                'requester:id,name',
+                'technician:id,name',
+                'category:id,name,slug',
+            ]);
+
+        if (! $user->can('viewAll', Ticket::class)) {
+            $query->where('requester_id', $user->id);
+        }
+
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (isset($filters['priority'])) {
+            $query->where('priority', $filters['priority']);
+        }
+
+        if (isset($filters['category_id'])) {
+            $query->where('category_id', $filters['category_id']);
+        }
+
+        if (isset($filters['search'])) {
+            $search = $filters['search'];
+
+            $query->where(function (Builder $query) use ($search) {
+                $query->where('subject', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        $tickets = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($filters['per_page'] ?? 10);
+
+        return response()->json([
+            'data' => $tickets->getCollection()->map(
+                fn (Ticket $ticket) => [
+                    'id' => $ticket->id,
+                    'subject' => $ticket->subject,
+                    'status' => $ticket->status->value,
+                    'priority' => $ticket->priority->value,
+
+                    'category' => [
+                        'id' => $ticket->category->id,
+                        'name' => $ticket->category->name,
+                    ],
+
+                    'requester' => [
+                        'id' => $ticket->requester->id,
+                        'name' => $ticket->requester->name,
+                    ],
+
+                    'technician' => $ticket->technician
+                        ? [
+                            'id' => $ticket->technician->id,
+                            'name' => $ticket->technician->name,
+                        ]
+                        : null,
+
+                    'created_at' => $ticket->created_at,
+                    'updated_at' => $ticket->updated_at,
+                ]
+            ),
+
+            'meta' => [
+                'current_page' => $tickets->currentPage(),
+                'last_page' => $tickets->lastPage(),
+                'per_page' => $tickets->perPage(),
+                'total' => $tickets->total(),
+            ],
+        ]);
+
+    }
+
     public function store(StoreTicketRequest $request): JsonResponse
     {
         $data = $request->validated();
