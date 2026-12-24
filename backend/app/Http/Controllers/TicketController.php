@@ -9,13 +9,19 @@ use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketStatusRequest;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\TicketActivityLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+
 class TicketController extends Controller
 {
+    public function __construct(
+    private readonly TicketActivityLogger $activityLogger,
+    ) {}
+
     public function index(IndexTicketRequest $request): JsonResponse
     {
         $user = $request->user();
@@ -101,16 +107,23 @@ class TicketController extends Controller
     public function store(StoreTicketRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $actor = $request->user();
 
-        $ticket = new Ticket([
-            'subject' => $data['subject'],
-            'description' => $data['description'],
-            'category_id' => $data['category_id'],
-        ]);
+        $ticket = DB::transaction(function () use ($data, $actor) {
+            $ticket = new Ticket([
+                'subject' => $data['subject'],
+                'description' => $data['description'],
+                'category_id' => $data['category_id'],
+            ]);
 
-        $ticket->requester()->associate($request->user());
-        $ticket->save();
-        $ticket->refresh();
+            $ticket->requester()->associate($actor);
+            $ticket->save();
+            $ticket->refresh();
+
+            $this->activityLogger->created($ticket, $actor);
+
+            return $ticket;
+        });
 
         return response()->json([
             'message' => 'Ticket created successfully.',
@@ -172,14 +185,17 @@ class TicketController extends Controller
     }
 
     public function assign(
-
         AssignTicketRequest $request,
         Ticket $ticket
-
     ): JsonResponse {
         $technicianId = $request->validated()['assigned_to'];
+        $actor = $request->user();
 
-        $ticket = DB::transaction(function () use ($ticket, $technicianId) {
+        $ticket = DB::transaction(function () use (
+            $ticket,
+            $technicianId,
+            $actor
+        ) {
             $ticket = Ticket::query()
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
@@ -187,6 +203,8 @@ class TicketController extends Controller
             if ($ticket->status === TicketStatus::Closed) {
                 abort(409, 'Closed tickets cannot be reassigned.');
             }
+
+            $previousTechnicianId = $ticket->assigned_to;
 
             if ($technicianId === null) {
                 $ticket->technician()->dissociate();
@@ -210,7 +228,15 @@ class TicketController extends Controller
                 $ticket->technician()->associate($technician);
             }
 
-            $ticket->save();
+            if ($ticket->isDirty('assigned_to')) {
+                $ticket->save();
+
+                $this->activityLogger->assignmentChanged(
+                    $ticket,
+                    $actor,
+                    $previousTechnicianId,
+                );
+            }
 
             return $ticket->load('technician:id,name');
         });
@@ -245,7 +271,13 @@ class TicketController extends Controller
             $request->validated()['status']
         );
 
-        $ticket = DB::transaction(function () use ($ticket, $newStatus) {
+        $actor = $request->user();
+
+        $ticket = DB::transaction(function () use (
+            $ticket,
+            $newStatus,
+            $actor
+        ) {
             $ticket = Ticket::query()
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
@@ -277,6 +309,12 @@ class TicketController extends Controller
             }
 
             $ticket->save();
+
+            $this->activityLogger->statusChanged(
+                $ticket,
+                $actor,
+                $currentStatus,
+            );
 
             return $ticket;
         });

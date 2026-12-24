@@ -6,11 +6,16 @@ use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use App\Http\Requests\UpdateTicketPriorityRequest;
 use App\Models\Ticket;
+use App\Services\TicketActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class UpdateTicketPriorityController extends Controller
 {
+    public function __construct(
+        private readonly TicketActivityLogger $activityLogger,
+    ) {}
+
     public function __invoke(
         UpdateTicketPriorityRequest $request,
         Ticket $ticket
@@ -19,7 +24,13 @@ class UpdateTicketPriorityController extends Controller
             $request->validated()['priority']
         );
 
-        $ticket = DB::transaction(function () use ($ticket, $priority) {
+        $actor = $request->user();
+
+        $ticket = DB::transaction(function () use (
+            $ticket,
+            $priority,
+            $actor
+        ) {
             $ticket = Ticket::query()
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
@@ -34,9 +45,17 @@ class UpdateTicketPriorityController extends Controller
                 );
             }
 
-            if ($ticket->priority !== $priority) {
+            $previousPriority = $ticket->priority;
+
+            if ($previousPriority !== $priority) {
                 $ticket->priority = $priority;
                 $ticket->save();
+
+                $this->activityLogger->priorityChanged(
+                    $ticket,
+                    $actor,
+                    $previousPriority,
+                );
             }
 
             return $ticket;
