@@ -62,4 +62,11 @@ class Ticket extends Model
         return $this->hasMany(TicketComment::class)
             ->where('is_internal', true);
     }
+
+        public function activities(): HasMany
+    {
+        return $this->hasMany(TicketActivity::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
 }
