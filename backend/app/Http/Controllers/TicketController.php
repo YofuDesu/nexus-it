@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TicketStatus;
+use App\Http\Requests\AssignTicketRequest;
 use App\Http\Requests\IndexTicketRequest;
 use App\Http\Requests\StoreTicketRequest;
 use App\Models\Ticket;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TicketController extends Controller
 {
@@ -161,6 +166,72 @@ class TicketController extends Controller
                 'created_at' => $ticket->created_at,
                 'updated_at' => $ticket->updated_at,
 
+            ],
+        ]);
+    }
+
+    public function assign(
+
+        AssignTicketRequest $request,
+        Ticket $ticket
+
+    ): JsonResponse {
+        $technicianId = $request->validated()['assigned_to'];
+
+        $ticket = DB::transaction(function () use ($ticket, $technicianId) {
+            $ticket = Ticket::query()
+                ->lockForUpdate()
+                ->findOrFail($ticket->id);
+
+            if ($ticket->status === TicketStatus::Closed) {
+                abort(409, 'Closed tickets cannot be reassigned.');
+            }
+
+            if ($technicianId === null) {
+                $ticket->technician()->dissociate();
+            } else {
+                $technician = User::query()
+                    ->whereKey($technicianId)
+                    ->whereHas('role', function ($query) {
+                        $query->where('slug', 'technician');
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $technician) {
+                    throw ValidationException::withMessages([
+                        'assigned_to' => [
+                            'The selected user must be an IT technician.',
+                        ],
+                    ]);
+                }
+
+                $ticket->technician()->associate($technician);
+            }
+
+            $ticket->save();
+
+            return $ticket->load('technician:id,name');
+        });
+
+        return response()->json([
+            'message' => $ticket->assigned_to === null
+                ? 'Ticket unassigned successfully.'
+                : 'Ticket assigned successfully.',
+
+            'data' => [
+                'id' => $ticket->id,
+                'status' => $ticket->status->value,
+                'assigned_to' => $ticket->assigned_to,
+
+                'technician' => $ticket->technician
+                    ? [
+                        'id' => $ticket->technician->id,
+                        'name' => $ticket->technician->name,
+                    ]
+                    : null,
+
+                'updated_at' => $ticket->updated_at,
             ],
         ]);
     }
