@@ -1,83 +1,44 @@
-import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import { useTicketData } from '../hooks/useTicketData'
+import type { TicketPage } from '../services/tickets'
+import TicketFilters from './tickets/TicketFilters'
+import StatusBadge from './tickets/StatusBadge'
 import Icon from './layout/Icon'
-
-interface TicketRow {
-  id: number
-  subject: string
-  priority: string
-  status: string
-  category: { name: string }
-  technician: { name: string } | null
-  created_at: string
-}
-
-interface TicketPage {
-  data: TicketRow[]
-  meta: { total: number; last_page: number }
-}
-
-const statusStyles: Record<string, string> = {
-  open: 'bg-blue-400/10 text-blue-300',
-  pending: 'bg-amber-400/10 text-amber-300',
-  in_progress: 'bg-violet-400/10 text-violet-300',
-  resolved: 'bg-emerald-400/10 text-emerald-300',
-  closed: 'bg-slate-700 text-slate-200',
-}
 
 export default function TicketList({ recent = false }: { recent?: boolean }) {
   const { user } = useAuth()
-  const [page, setPage] = useState(1)
-  const [revision, setRevision] = useState(0)
-  const [result, setResult] = useState<TicketPage | null>(null)
-  const [error, setError] = useState('')
-  const limit = recent ? 5 : 10
+  const [params, setParams] = useSearchParams()
+  const filters = new URLSearchParams()
+  if (!recent) {
+    for (const key of ['search', 'priority', 'status', 'category_id']) {
+      const value = params.get(key)
+      if (value) filters.set(key, value)
+    }
+  }
+  const number = Number(params.get('page'))
+  const page =
+    !recent && Number.isSafeInteger(number) && number > 0 ? number : 1
+  const query = new URLSearchParams(filters)
+  query.set('page', String(page))
+  query.set('per_page', recent ? '5' : '10')
+  const {
+    data: result,
+    error,
+    retry,
+  } = useTicketData<TicketPage>('/api/tickets?' + query)
   const Heading = recent ? 'h2' : 'h1'
   const title = user?.role === 'requester' ? 'My tickets' : 'All tickets'
 
-  function load(nextPage: number) {
-    setResult(null)
-    setError('')
-    setPage(nextPage)
-    setRevision((value) => value + 1)
+  function goTo(next: number) {
+    const nextPage = new URLSearchParams(filters)
+    if (next > 1) nextPage.set('page', String(next))
+    setParams(nextPage)
   }
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    async function fetchPage() {
-      try {
-        const response = await fetch(
-          `/api/tickets?page=${page}&per_page=${limit}`,
-          {
-            signal,
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' },
-          },
-        )
-        if (signal.aborted) return
-        if (response.status === 401) {
-          setError('Your session expired. Reload the page to sign in again.')
-          return
-        }
-        if (!response.ok) throw new Error()
-        const body: TicketPage = await response.json()
-        if (!Array.isArray(body.data) || !body.meta) throw new Error()
-        if (!signal.aborted) setResult(body)
-      } catch {
-        if (!signal.aborted)
-          setError(
-            'Unable to load tickets. Check your connection and try again.',
-          )
-      }
-    }
-    void fetchPage()
-    return () => controller.abort()
-  }, [limit, page, revision])
 
   return (
     <section aria-label={recent ? 'Recent tickets' : title}>
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Heading
           className={
             recent
@@ -87,66 +48,84 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
         >
           {recent ? 'Recent tickets' : title}
         </Heading>
-        <button
-          className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-slate-800"
-          onClick={() => load(page)}
-        >
-          <Icon name="refresh" />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={retry}
+            className="flex items-center gap-2 rounded-lg px-2 py-3 text-sm text-slate-300 hover:bg-slate-800"
+          >
+            <Icon name="refresh" />
+            Refresh
+          </button>
+          <Link
+            className="ticket-primary"
+            to="/tickets/new"
+            state={{ list: recent ? '' : params.toString() }}
+          >
+            <span aria-hidden="true">＋</span>Create ticket
+          </Link>
+        </div>
       </div>
+      {!recent && (
+        <TicketFilters
+          key={filters.toString()}
+          filters={filters}
+          apply={setParams}
+        />
+      )}
       <div className="divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900">
         {error ? (
-          <p role="alert" className="p-6 text-rose-300">
+          <div role="alert" className="p-6 text-rose-300">
             {error}
-          </p>
+          </div>
         ) : !result ? (
           <p role="status" className="p-6 text-slate-300">
             Loading tickets…
           </p>
         ) : result.data.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
+          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
             <span className="rounded-xl bg-slate-800 p-4 text-blue-300">
               <Icon name="ticket" />
             </span>
-            <p className="font-semibold">No tickets to show</p>
-            <p className="text-sm text-slate-400">
-              New support requests will appear here.
+            <p className="font-semibold">
+              {filters.size ? 'No matching tickets' : 'No tickets to show'}
             </p>
+            {filters.size || page > 1 ? (
+              <button
+                onClick={() => setParams({})}
+                className="text-blue-300 underline"
+              >
+                Show all available tickets
+              </button>
+            ) : (
+              <p className="text-sm text-slate-400">
+                New support requests will appear here.
+              </p>
+            )}
           </div>
         ) : (
           result.data.map((ticket) => (
-            <details key={ticket.id} className="px-5">
-              <summary className="group flex flex-wrap items-center gap-3 py-5">
-                <div className="min-w-0 basis-full sm:flex-1">
-                  <p className="font-medium wrap-anywhere">{ticket.subject}</p>
-                  <p className="mt-1 text-sm text-slate-400 wrap-anywhere">
-                    #{ticket.id} · {ticket.category.name}
-                  </p>
-                </div>
-                <span className="mr-auto text-sm text-slate-300 capitalize sm:mr-4">
-                  {ticket.priority} priority
-                </span>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusStyles[ticket.status] || 'bg-slate-800'}`}
-                >
-                  {ticket.status.replaceAll('_', ' ')}
-                </span>
-                <span className="group-open:rotate-180">
-                  <Icon name="down" />
-                </span>
-              </summary>
-              <div className="flex flex-wrap justify-between gap-2 pb-5 text-sm text-slate-300 wrap-anywhere">
-                <span>
-                  {ticket.technician
-                    ? 'Assigned to ' + ticket.technician.name
-                    : 'Unassigned'}
-                </span>
-                <span>
-                  Opened {new Date(ticket.created_at).toLocaleString()}
-                </span>
+            <Link
+              key={ticket.id}
+              to={'/tickets/' + ticket.id}
+              state={{ list: recent ? '' : params.toString() }}
+              className="flex flex-wrap items-center gap-3 p-5 first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-800/80"
+            >
+              <div className="min-w-0 basis-full sm:flex-1">
+                <p className="font-medium wrap-anywhere">{ticket.subject}</p>
+                <p className="mt-1 text-sm text-slate-400 wrap-anywhere">
+                  #{ticket.id} · {ticket.category.name}
+                </p>
+                <p className="mt-1 text-xs text-slate-400 wrap-anywhere">
+                  {ticket.technician?.name || 'Unassigned'} ·{' '}
+                  {new Date(ticket.created_at).toLocaleDateString()}
+                </p>
               </div>
-            </details>
+              <span className="mr-auto text-sm text-slate-300 capitalize sm:mr-4">
+                {ticket.priority} priority
+              </span>
+              <StatusBadge status={ticket.status} />
+              <Icon name="arrow" />
+            </Link>
           ))
         )}
       </div>
@@ -158,14 +137,14 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
           <button
             className="rounded-lg bg-slate-800 px-4 py-3 disabled:opacity-50"
             disabled={page === 1}
-            onClick={() => load(page - 1)}
+            onClick={() => goTo(page - 1)}
           >
             Previous
           </button>
           <button
             className="rounded-lg bg-slate-800 px-4 py-3 disabled:opacity-50"
             disabled={page >= result.meta.last_page}
-            onClick={() => load(page + 1)}
+            onClick={() => goTo(page + 1)}
           >
             Next
           </button>

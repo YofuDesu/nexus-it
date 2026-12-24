@@ -40,7 +40,12 @@ export default function TopNavbar({
         <span className="hidden text-slate-400 md:inline">Service desk</span>
         <span className="mx-1 hidden text-slate-600 md:inline">/</span>
         <span className="truncate font-medium">
-          {current?.label || 'Workspace'}
+          {current?.label ||
+            (pathname === '/tickets/new'
+              ? 'Create ticket'
+              : pathname.startsWith('/tickets/')
+                ? 'Ticket details'
+                : 'Workspace')}
         </span>
       </div>
       <UserMenu key={pathname} user={user} />
