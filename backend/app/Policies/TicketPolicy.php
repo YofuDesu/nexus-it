@@ -30,6 +30,11 @@ class TicketPolicy
             );
     }
 
+    public function comment(User $user, Ticket $ticket): bool
+    {
+        return $this->view($user, $ticket);
+    }
+
     public function create(User $user): bool
     {
         return $this->viewAny($user);

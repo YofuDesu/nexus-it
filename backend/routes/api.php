@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\UpdateTicketPriorityController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,13 @@ Route::middleware('auth:sanctum')->group(function () {
         ->whereNumber('ticket');
 
     Route::patch('/tickets/{ticket}/priority', UpdateTicketPriorityController::class)
+        ->whereNumber('ticket');
+
+    Route::get('/tickets/{ticket}/comments', [TicketCommentController::class, 'index'])
+        ->whereNumber('ticket')
+        ->can('view', 'ticket');
+
+    Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])
         ->whereNumber('ticket');
 
 });
