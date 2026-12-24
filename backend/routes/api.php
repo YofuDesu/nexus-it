@@ -1,6 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TicketCommentController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketNoteController;
+use App\Http\Controllers\UpdateTicketPriorityController;
+use App\Http\Controllers\TicketActivityController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -15,3 +20,43 @@ Route::post('/auth/register', [AuthController::class, 'register'])
 
 Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/tickets', [TicketController::class, 'index']);
+
+    Route::post('/tickets', [TicketController::class, 'store']);
+
+    Route::get('/tickets/{ticket}', [TicketController::class, 'show'])
+        ->whereNumber('ticket')
+        ->can('view', 'ticket');
+
+    Route::patch('/tickets/{ticket}/assignment', [TicketController::class, 'assign'])
+        ->whereNumber('ticket');
+
+    Route::patch('/tickets/{ticket}/status', [TicketController::class, 'updateStatus'])
+        ->whereNumber('ticket');
+
+    Route::patch('/tickets/{ticket}/priority', UpdateTicketPriorityController::class)
+        ->whereNumber('ticket');
+
+    Route::get('/tickets/{ticket}/comments', [TicketCommentController::class, 'index'])
+        ->whereNumber('ticket')
+        ->can('view', 'ticket');
+
+    Route::post('/tickets/{ticket}/comments', [TicketCommentController::class, 'store'])
+        ->whereNumber('ticket');
+
+    Route::get('/tickets/{ticket}/notes', [TicketNoteController::class, 'index'])
+        ->whereNumber('ticket')
+        ->can('viewInternalNotes', 'ticket');
+
+    Route::post('/tickets/{ticket}/notes', [TicketNoteController::class, 'store'])
+        ->whereNumber('ticket')
+        ->can('createInternalNote', 'ticket');
+    
+    Route::get(
+        '/tickets/{ticket}/activities',
+        [TicketActivityController::class, 'index']
+    )->whereNumber('ticket');
+
+});
