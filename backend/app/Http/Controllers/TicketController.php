@@ -121,4 +121,47 @@ class TicketController extends Controller
             ],
         ], 201);
     }
+
+    public function show(Ticket $ticket): JsonResponse
+    {
+        $ticket->load([
+            'requester:id,name',
+            'technician:id,name',
+            'category:id,name,slug',
+        ]);
+
+        return response()->json([
+            'data' => [
+                'id' => $ticket->id,
+                'subject' => $ticket->subject,
+                'description' => $ticket->description,
+                'status' => $ticket->status->value,
+                'priority' => $ticket->priority->value,
+
+                'category' => [
+                    'id' => $ticket->category->id,
+                    'name' => $ticket->category->name,
+                    'slug' => $ticket->category->slug,
+                ],
+
+                'requester' => [
+                    'id' => $ticket->requester->id,
+                    'name' => $ticket->requester->name,
+                ],
+
+                'technician' => $ticket->technician
+                    ? [
+                        'id' => $ticket->technician->id,
+                        'name' => $ticket->technician->name,
+                    ]
+                    : null,
+
+                'resolved_at' => $ticket->resolved_at,
+                'closed_at' => $ticket->closed_at,
+                'created_at' => $ticket->created_at,
+                'updated_at' => $ticket->updated_at,
+
+            ],
+        ]);
+    }
 }
