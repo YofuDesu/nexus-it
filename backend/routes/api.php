@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
@@ -22,6 +23,12 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/assets', [AssetController::class, 'index']);
+    Route::get('/assets/options', [AssetController::class, 'options']);
+    Route::post('/assets', [AssetController::class, 'store']);
+    Route::get('/assets/{asset}', [AssetController::class, 'show'])->whereNumber('asset');
+    Route::patch('/assets/{asset}', [AssetController::class, 'update'])->whereNumber('asset');
+
     Route::get('/ticket-categories', \App\Http\Controllers\TicketCategoryOptionsController::class);
 
     Route::get('/tickets/{ticket}/management-options', \App\Http\Controllers\TicketManagementOptionsController::class)
