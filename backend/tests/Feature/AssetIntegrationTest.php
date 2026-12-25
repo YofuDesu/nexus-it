@@ -107,6 +107,65 @@ class AssetIntegrationTest extends DatabaseTestCase
         ];
     }
 
+    private function optionsUrl(): string
+    {
+        return '/api/tickets/'.$this->ticket->id.'/asset-options';
+    }
+
+    public function test_asset_picker_requires_permission_to_link(): void
+    {
+        $this->getJson($this->optionsUrl())->assertUnauthorized();
+        foreach ([$this->tech, $this->other] as $user) {
+            $this->loginAs($user);
+            $this->getJson($this->optionsUrl())->assertForbidden();
+        }
+    }
+
+    public function test_picker_filters_linked_and_retired_assets_before_counting(): void
+    {
+        $this->link();
+        $retired = $this->device('LAP-B');
+        $retired->status = AssetStatus::Retired;
+        $retired->retired_at = now();
+        $retired->retirement_reason = 'Obsolete';
+        $retired->save();
+        $eligible = $this->device('LAP-C');
+        $this->device('DESK-D');
+
+        $this->getJson($this->optionsUrl().'?search=LAP-&per_page=1')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $eligible->id)
+            ->assertJsonMissingPath('data.0.serial_number');
+    }
+
+    public function test_picker_only_shows_requesters_current_equipment(): void
+    {
+        $this->issue();
+        $this->device('LAP-B');
+        $this->loginAs($this->owner);
+        $this->getJson($this->optionsUrl())->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $this->asset->id);
+        $this->getJson($this->optionsUrl().'?search=PRIVATE')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_unlinked_device_becomes_eligible_again(): void
+    {
+        $this->link();
+        $this->getJson($this->optionsUrl())->assertOk()->assertJsonCount(0, 'data');
+        $this->deleteJson($this->links.'/'.$this->asset->id)->assertOk();
+        $this->getJson($this->optionsUrl())->assertOk()->assertJsonPath('data.0.id', $this->asset->id);
+    }
+
+    public function test_picker_rejects_closed_tickets_and_invalid_queries(): void
+    {
+        $this->loginAs($this->admin);
+        $this->getJson($this->optionsUrl().'?page=0&per_page=51')->assertUnprocessable()
+            ->assertJsonValidationErrors(['page', 'per_page']);
+        $this->ticket->status = TicketStatus::Closed;
+        $this->ticket->closed_at = now();
+        $this->ticket->save();
+        $this->getJson($this->optionsUrl())->assertStatus(409);
+    }
+
     public function test_guests_cannot_read_or_modify_links_and_history(): void
     {
         foreach (['tickets', 'activities', 'assignments', 'transfers'] as $path) {

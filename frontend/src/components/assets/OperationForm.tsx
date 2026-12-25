@@ -1,3 +1,4 @@
+import LinkedTicketPicker from './LinkedTicketPicker'
 import { useRef, useState, type FormEvent } from 'react'
 import {
   actions,
@@ -270,16 +271,7 @@ export default function OperationForm({
               />
             </label>
             {action !== 'complete' && !work?.ticket_id && (
-              <label>
-                Linked ticket ID (optional, non-closed tickets only)
-                <input
-                  className="ticket-input"
-                  name="ticket_id"
-                  inputMode="numeric"
-                  pattern="[1-9][0-9]*"
-                  maxLength={15}
-                />
-              </label>
+              <LinkedTicketPicker assetId={asset.id} />
             )}
           </>
         )}

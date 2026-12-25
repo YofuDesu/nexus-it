@@ -1,3 +1,4 @@
+import AssetRecords from '../components/assets/AssetRecords'
 import { useState } from 'react'
 import EquipmentOperations from '../components/assets/EquipmentOperations'
 import { Link, useLocation, useParams } from 'react-router'
@@ -115,6 +116,9 @@ export default function AssetDetailsPage() {
                 value={a.updated_at && new Date(a.updated_at).toLocaleString()}
               />
             </Panel>
+          )}
+          {user && (
+            <AssetRecords key={`${a.id}-${user.id}-${user.role}`} id={a.id} role={user.role} />
           )}
         </>
       )}

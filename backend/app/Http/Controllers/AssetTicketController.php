@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AssetStatus;
+use App\Enums\TicketStatus;
+use App\Http\Requests\IndexAssetRequest;
 use App\Models\Asset;
 use App\Models\Ticket;
 use App\Queries\AssetInventory;
@@ -13,6 +16,23 @@ use Illuminate\Support\Facades\Gate;
 class AssetTicketController extends Controller
 {
     use PaginatesAssetRecords;
+
+    public function options(IndexAssetRequest $request, Ticket $ticket): JsonResponse
+    {
+        Gate::authorize('linkAssets', $ticket);
+        abort_if($ticket->status === TicketStatus::Closed, 409, 'Closed tickets are read-only.');
+
+        $query = AssetInventory::filtered($request->user(), $request->validated())
+            ->where('assets.status', '!=', AssetStatus::Retired->value)
+            ->whereDoesntHave('tickets', fn ($tickets) => $tickets->where('tickets.id', $ticket->id));
+
+        return $this->page($request, $query, fn (Asset $asset) => [
+            'id' => $asset->id,
+            'asset_tag' => $asset->asset_tag,
+            'name' => $asset->name,
+            'status' => $asset->status->value,
+        ]);
+    }
 
     public function assets(Request $request, Ticket $ticket): JsonResponse
     {
