@@ -6,6 +6,8 @@ use App\Http\Controllers\AssetHistoryController;
 use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AssetTicketController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\KnowledgeArticleController;
+use App\Http\Controllers\KnowledgeCategoryController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketNoteController;
@@ -27,6 +29,22 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('knowledge-base')->group(function () {
+        Route::get('/categories', [KnowledgeCategoryController::class, 'index']);
+        Route::post('/categories', [KnowledgeCategoryController::class, 'store']);
+        Route::patch('/categories/{category}', [KnowledgeCategoryController::class, 'update'])
+            ->whereNumber('category');
+
+        Route::get('/articles', [KnowledgeArticleController::class, 'index']);
+        Route::post('/articles', [KnowledgeArticleController::class, 'store']);
+        Route::get('/articles/{article}', [KnowledgeArticleController::class, 'show'])
+            ->whereNumber('article');
+        Route::patch('/articles/{article}', [KnowledgeArticleController::class, 'update'])
+            ->whereNumber('article');
+        Route::patch('/articles/{article}/status', [KnowledgeArticleController::class, 'transition'])
+            ->whereNumber('article');
+    });
+
     Route::get('/assets', [AssetController::class, 'index']);
     Route::get('/assets/summary', [AssetController::class, 'summary']);
     Route::get('/assets/options', [AssetController::class, 'options']);

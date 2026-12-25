@@ -23,6 +23,11 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class);
     }
 
+    public function knowledgeArticles(): HasMany
+    {
+        return $this->hasMany(KnowledgeArticle::class, 'author_id');
+    }
+
     public function requestedTickets(): HasMany
     {
         return $this->hasMany(Ticket::class, 'requester_id');

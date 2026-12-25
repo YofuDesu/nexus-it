@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             TicketCategorySeeder::class,
             AssetCategorySeeder::class,
             LocationSeeder::class,
+            KnowledgeCategorySeeder::class,
         ]);
     }
 }

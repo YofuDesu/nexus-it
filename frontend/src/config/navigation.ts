@@ -23,6 +23,7 @@ export function navigation(role: Role) {
     ...(role === 'requester' ? [] : [
       { to: '/maintenance', label: 'Maintenance', icon: 'tools' } as const,
     ]),
+    { to: '/knowledge-base', label: 'Knowledge base', icon: 'book' },
     { to: '/account', label: 'My account', icon: 'user' },
   ] as const
 }

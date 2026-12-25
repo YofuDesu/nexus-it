@@ -1,0 +1,476 @@
+{
+  "info": {
+    "name": "Nexus IT | Knowledge base",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "articleId",
+      "value": ""
+    },
+    {
+      "key": "articleVersion",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "categoryVersion",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "List categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/categories"
+      },
+      "event": []
+    },
+    {
+      "name": "Create optional test category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/categories",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Training lab\",\"slug\":\"training-lab\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('categoryId', String(data.id));",
+              "  pm.collectionVariables.set('categoryVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rename test category",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/categories/{{categoryId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{categoryVersion}},\"name\":\"Training room\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('categoryId', String(data.id));",
+              "  pm.collectionVariables.set('categoryVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create draft",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"category_id\":{{categoryId}},\"title\":\"Connect a monitor\",\"summary\":\"Choose the display input.\",\"body\":\"Connect the HDMI cable. Select the matching input.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('articleId', String(data.id));",
+              "  pm.collectionVariables.set('articleVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read article",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles/{{articleId}}"
+      },
+      "event": []
+    },
+    {
+      "name": "Edit draft",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles/{{articleId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{articleVersion}},\"summary\":\"Check the display cable and select the correct input.\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('articleId', String(data.id));",
+              "  pm.collectionVariables.set('articleVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Set status to published",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles/{{articleId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{articleVersion}},\"status\":\"published\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('articleId', String(data.id));",
+              "  pm.collectionVariables.set('articleVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search published articles",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles?search=monitor&status=published&page=1&per_page=10"
+      },
+      "event": []
+    },
+    {
+      "name": "Set status to archived",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles/{{articleId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{articleVersion}},\"status\":\"archived\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('articleId', String(data.id));",
+              "  pm.collectionVariables.set('articleVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Set status to draft",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/knowledge-base/articles/{{articleId}}/status",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"version\":{{articleVersion}},\"status\":\"draft\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if ([200, 201].includes(pm.response.code)) {",
+              "  const data = pm.response.json().data;",
+              "  pm.collectionVariables.set('articleId', String(data.id));",
+              "  pm.collectionVariables.set('articleVersion', String(data.version));",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

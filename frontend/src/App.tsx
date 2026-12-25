@@ -7,6 +7,10 @@ import {
   useNavigate,
 } from 'react-router'
 import { useAuth } from './context/AuthContext'
+import KnowledgeBasePage from './pages/KnowledgeBasePage'
+import KnowledgeArticlePage from './pages/KnowledgeArticlePage'
+import KnowledgeEditorPage from './pages/KnowledgeEditorPage'
+import KnowledgeCategoriesPage from './pages/KnowledgeCategoriesPage'
 import MaintenancePage from './pages/MaintenancePage'
 import InventoryPage from './pages/InventoryPage'
 import AssetDetailsPage from './pages/AssetDetailsPage'
@@ -147,6 +151,18 @@ function App() {
               user?.role === 'administrator' ? <AssetFormPage /> : <Navigate to="/assets" replace />
             } />
           ))}
+          <Route path="/knowledge-base" element={<KnowledgeBasePage key={user?.id} />} />
+          <Route path="/knowledge-base/:id" element={<KnowledgeArticlePage />} />
+          {['/knowledge-base/new', '/knowledge-base/:id/edit'].map((path) => (
+            <Route key={path} path={path} element={
+              user?.role === 'administrator' || user?.role === 'technician'
+                ? <KnowledgeEditorPage /> : <Navigate to="/knowledge-base" replace />
+            } />
+          ))}
+          <Route path="/knowledge-base/categories" element={
+            user?.role === 'administrator'
+              ? <KnowledgeCategoriesPage /> : <Navigate to="/knowledge-base" replace />
+          } />
           <Route path="/account" element={<AccountPage />} />
         </Route>
       </Route>
