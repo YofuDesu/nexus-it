@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import EquipmentOperations from '../components/assets/EquipmentOperations'
 import { Link, useLocation, useParams } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useTicketData as useApiData } from '../hooks/useTicketData'
@@ -19,7 +21,12 @@ export default function AssetDetailsPage() {
   const admin = user?.role === 'administrator'
   const url = assetUrl(id)
   const { data, error, retry } = useApiData<{ data: Asset }>(url)
+  const [notice, setNotice] = useState<{ id?: string; message: string }>()
   const a = data?.data
+  function refresh(message = '') {
+    setNotice({ id, message })
+    retry()
+  }
   return (
     <>
       <Link to={'/assets' + search} className="text-sm text-blue-300">
@@ -31,11 +38,17 @@ export default function AssetDetailsPage() {
         <Feedback error={error} retry={retry} />
       ) : (
         <>
-          {state?.saved && (
-            <p role="status" className="mt-4 text-emerald-300">
-              Asset saved successfully.
-            </p>
-          )}
+          {notice && notice.id === id
+            ? notice.message && (
+                <p role="status" className="mt-4 text-emerald-300">
+                  {notice.message}
+                </p>
+              )
+            : state?.saved && (
+                <p role="status" className="mt-4 text-emerald-300">
+                  Asset saved successfully.
+                </p>
+              )}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 wrap-anywhere">
               <div className="flex flex-wrap items-center gap-3">
@@ -60,6 +73,14 @@ export default function AssetDetailsPage() {
                 </Link>
               ))}
           </div>
+          {(admin || user?.role === 'technician') && (
+            <EquipmentOperations
+              key={a.id}
+              asset={a}
+              admin={admin}
+              refresh={refresh}
+            />
+          )}
           <Panel title="Equipment details">
             <Item label="Category" value={a.category.name} />
             <Item

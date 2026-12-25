@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from 'react-router'
 import { useAuth } from './context/AuthContext'
+import MaintenancePage from './pages/MaintenancePage'
 import InventoryPage from './pages/InventoryPage'
 import AssetDetailsPage from './pages/AssetDetailsPage'
 import AssetFormPage from './pages/AssetFormPage'
@@ -135,6 +136,10 @@ function App() {
             user?.role === 'requester' ? <CreateTicketPage /> : <Navigate to="/tickets" replace />
           } />
           <Route path="/tickets/:id" element={<TicketDetailsPage />} />
+          <Route path="/maintenance" element={
+            user?.role === 'administrator' || user?.role === 'technician'
+              ? <MaintenancePage key={user.id} /> : <Navigate to="/assets" replace />
+          } />
           <Route path="/assets" element={<InventoryPage key={user?.id} />} />
           <Route path="/assets/:id" element={<AssetDetailsPage />} />
           {['/assets/new', '/assets/:id/edit'].map((path) => (

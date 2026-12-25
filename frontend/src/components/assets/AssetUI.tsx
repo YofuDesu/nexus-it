@@ -26,7 +26,7 @@ export function Feedback({
       className="my-4 rounded-xl bg-rose-500/10 p-4 text-rose-200"
     >
       {error}{' '}
-      <button className="underline" onClick={retry}>
+      <button type="button" className="underline" onClick={retry}>
         Retry
       </button>
     </div>
