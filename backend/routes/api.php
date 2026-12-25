@@ -28,6 +28,7 @@ Route::get('/auth/me', [AuthController::class, 'me'])
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/assets', [AssetController::class, 'index']);
+    Route::get('/assets/summary', [AssetController::class, 'summary']);
     Route::get('/assets/options', [AssetController::class, 'options']);
     Route::post('/assets', [AssetController::class, 'store']);
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->whereNumber('asset');

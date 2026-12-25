@@ -1,4 +1,5 @@
 const paths = {
+  asset: 'M3 4h18v13H3z M12 17v3 M8 20h8',
   grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   ticket: 'M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6z M15 6v2m0 3v2m0 3v2',
   user: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',

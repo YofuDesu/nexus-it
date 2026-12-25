@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AssetStatus;
 use App\Http\Requests\IndexAssetRequest;
 use App\Http\Requests\SaveAssetRequest;
 use App\Http\Resources\AssetResource;
@@ -33,6 +34,26 @@ class AssetController extends Controller
                 'total' => $page->total(),
             ],
         ]);
+    }
+
+    public function summary(IndexAssetRequest $request): JsonResponse
+    {
+        // Count the entire visible inventory independently of the current page.
+        $counts = AssetInventory::visibleTo($request->user())
+            ->toBase()
+            ->selectRaw('status, COUNT(*) AS quantity')
+            ->groupBy('status')
+            ->pluck('quantity', 'status');
+
+        $statuses = [];
+        foreach (AssetStatus::cases() as $status) {
+            $statuses[$status->value] = (int) $counts->get($status->value, 0);
+        }
+
+        return response()->json(['data' => [
+            'total' => array_sum($statuses),
+            'statuses' => $statuses,
+        ]]);
     }
 
     public function options(): JsonResponse
