@@ -28,6 +28,7 @@ Route::get('/auth/me', [AuthController::class, 'me'])
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/assets', [AssetController::class, 'index']);
+    Route::get('/assets/summary', [AssetController::class, 'summary']);
     Route::get('/assets/options', [AssetController::class, 'options']);
     Route::post('/assets', [AssetController::class, 'store']);
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->whereNumber('asset');
@@ -53,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/shared-withdrawals', 'withdraw');
         });
 
+    Route::get('/tickets/{ticket}/asset-options', [AssetTicketController::class, 'options'])->whereNumber('ticket');
     Route::get('/tickets/{ticket}/assets', [AssetTicketController::class, 'assets'])->whereNumber('ticket');
     Route::post('/tickets/{ticket}/assets', [AssetTicketController::class, 'store'])->whereNumber('ticket');
     Route::delete('/tickets/{ticket}/assets/{asset}', [AssetTicketController::class, 'destroy'])

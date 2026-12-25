@@ -1,3 +1,4 @@
+import TicketAssets from '../components/tickets/TicketAssets'
 import TicketHistory, {
   type HistorySection,
 } from '../components/tickets/TicketHistory'
@@ -21,6 +22,7 @@ function TicketView({ id }: { id?: string }) {
   const { user } = useAuth()
   const staff = user?.role === 'administrator' || user?.role === 'technician'
   const [busy, setBusy] = useState(false)
+  const [linking, setLinking] = useState(false)
   const [posting, setPosting] = useState(false)
   const [section, setSection] = useState<HistorySection>('comments')
   const [drafts, setDrafts] = useState({ comments: '', notes: '' })
@@ -51,7 +53,7 @@ function TicketView({ id }: { id?: string }) {
         </Link>
         {valid && (
           <button
-            disabled={busy || posting}
+            disabled={busy || posting || linking}
             onClick={() => {
               setNotice('')
               retry()
@@ -97,7 +99,7 @@ function TicketView({ id }: { id?: string }) {
                 </p>
               </article>
               {staff && (
-                <fieldset disabled={posting} className="min-w-0">
+                <fieldset disabled={posting || linking} className="min-w-0">
                   <TicketManagement
                     admin={user?.role === 'administrator'}
                     ticket={ticket}
@@ -113,10 +115,15 @@ function TicketView({ id }: { id?: string }) {
                   />
                 </fieldset>
               )}
+              <TicketAssets
+                ticket={ticket}
+                busy={busy || posting || linking}
+                onBusy={setLinking}
+              />
               <TicketHistory
                 ticket={ticket}
                 staff={staff}
-                busy={busy || posting}
+                busy={busy || posting || linking}
                 onPosting={setPosting}
                 section={section}
                 onSelect={setSection}

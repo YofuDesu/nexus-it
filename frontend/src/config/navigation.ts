@@ -15,6 +15,14 @@ export function navigation(role: Role) {
       label: ticketLabels[role],
       icon: 'ticket',
     },
+    {
+      to: '/assets',
+      label: role === 'requester' ? 'My equipment' : 'Asset inventory',
+      icon: 'asset',
+    },
+    ...(role === 'requester' ? [] : [
+      { to: '/maintenance', label: 'Maintenance', icon: 'tools' } as const,
+    ]),
     { to: '/account', label: 'My account', icon: 'user' },
   ] as const
 }

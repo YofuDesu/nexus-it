@@ -96,6 +96,46 @@ class AssetInventoryApiTest extends DatabaseTestCase
         return $ticket;
     }
 
+    public function test_inventory_summary_requires_authentication(): void
+    {
+        $this->getJson(self::URL.'/summary')->assertUnauthorized();
+    }
+
+    public function test_summary_includes_empty_statuses_and_counts_each_device_once(): void
+    {
+        $this->issue($this->device(), $this->owner);
+        $this->device('LAP-02');
+
+        $this->actingAs($this->admin, 'web')->getJson(self::URL.'/summary')
+            ->assertOk()->assertExactJson(['data' => [
+                'total' => 2,
+                'statuses' => [
+                    'available' => 1, 'assigned' => 1, 'shared' => 0,
+                    'maintenance' => 0, 'retired' => 0,
+                ],
+            ]]);
+    }
+
+    public function test_requester_summary_excludes_other_equipment(): void
+    {
+        $this->issue($this->device(), $this->owner);
+        $this->issue($this->device('LAP-02'), $this->tech);
+        $this->actingAs($this->owner, 'web')->getJson(self::URL.'/summary')
+            ->assertOk()->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.statuses.assigned', 1);
+    }
+
+    public function test_technician_summary_counts_overlapping_access_only_once(): void
+    {
+        $asset = $this->device();
+        $this->issue($asset, $this->tech);
+        $this->incident($asset);
+        $this->device('LAP-02');
+        $this->actingAs($this->tech, 'web')->getJson(self::URL.'/summary')
+            ->assertOk()->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.statuses.available', 0);
+    }
+
     public function test_guests_cannot_access_inventory(): void
     {
         $url = self::URL.'/'.$this->device()->id;

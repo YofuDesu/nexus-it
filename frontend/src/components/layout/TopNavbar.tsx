@@ -19,6 +19,12 @@ export default function TopNavbar({
 }: Props) {
   const { pathname } = useLocation()
   const current = navigation(user.role).find((item) => item.to === pathname)
+  const assetTitle =
+    pathname === '/assets/new'
+      ? 'Register asset'
+      : pathname.endsWith('/edit')
+        ? 'Edit asset'
+        : 'Asset details'
   return (
     <header className="sticky top-0 z-20 flex h-20 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/95 px-3 backdrop-blur sm:px-7">
       <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -45,7 +51,9 @@ export default function TopNavbar({
               ? 'Create ticket'
               : pathname.startsWith('/tickets/')
                 ? 'Ticket details'
-                : 'Workspace')}
+                : pathname.startsWith('/assets/')
+                  ? assetTitle
+                  : 'Workspace')}
         </span>
       </div>
       <UserMenu key={pathname} user={user} />
