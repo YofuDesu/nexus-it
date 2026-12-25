@@ -52,3 +52,8 @@ html:has(.workspace dialog[open]) {
 .workspace .ticket-primary:disabled {
   opacity: 0.55;
 }
+
+/* Keep keyboard focus below the sticky navigation bar. */
+.workspace main :is(a, button, input, select, textarea) {
+  scroll-margin-top: 6rem;
+}

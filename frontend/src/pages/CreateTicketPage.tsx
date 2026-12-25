@@ -15,11 +15,31 @@ export default function CreateTicketPage() {
   const categories = useTicketData<{ data: Category[] }>(
     '/api/ticket-categories',
   )
+  const [lengths, setLengths] = useState({ subject: 0, description: 0 })
   const [error, setError] = useState('')
   const [fields, setFields] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
   const available = Boolean(categories.data?.data.length)
+
+  function showErrors(errors: FieldErrors, message: string) {
+    setFields(errors)
+    setError(message)
+    requestAnimationFrame(() => {
+      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    })
+  }
+
+  function edit(field: keyof FieldErrors, value: string) {
+    if (field !== 'category_id') {
+      setLengths((previous) => ({
+        ...previous,
+        [field]: Array.from(value.trim()).length,
+      }))
+    }
+    setFields((previous) => ({ ...previous, [field]: undefined }))
+    setError('')
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -32,8 +52,19 @@ export default function CreateTicketPage() {
     }
     setError('')
     setFields({})
-    if (!draft.subject || !draft.description) {
-      setError('Enter a subject and description containing more than spaces.')
+    const errors: FieldErrors = {}
+    const subjectLength = Array.from(draft.subject).length
+    const descriptionLength = Array.from(draft.description).length
+    if (subjectLength < 5 || subjectLength > 255) {
+      errors.subject = ['Enter a subject between 5 and 255 characters.']
+    }
+    if (descriptionLength < 10 || descriptionLength > 5000) {
+      errors.description = [
+        'Enter a description between 10 and 5,000 characters.',
+      ]
+    }
+    if (Object.keys(errors).length) {
+      showErrors(errors, 'Check the highlighted fields.')
       return
     }
     sending.current = true
@@ -48,8 +79,7 @@ export default function CreateTicketPage() {
       }
     } catch (reason) {
       if (reason instanceof TicketError) {
-        setFields(reason.fields)
-        setError(reason.message)
+        showErrors(reason.fields, reason.message)
       } else {
         setError(
           'We could not confirm submission. Check your tickets before trying again.',
@@ -90,13 +120,24 @@ export default function CreateTicketPage() {
             Subject
             <input
               name="subject"
+              onChange={(event) => edit('subject', event.target.value)}
+              aria-describedby={
+                fields.subject ? 'subject-error' : 'subject-hint'
+              }
               required
               placeholder="Office printer is offline"
               className="ticket-input"
               aria-invalid={Boolean(fields.subject)}
             />
+            <span
+              id="subject-hint"
+              className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-400"
+            >
+              <span>Minimum 5 characters</span>
+              <span>{lengths.subject} / 255</span>
+            </span>
             {fields.subject && (
-              <span className="mt-2 block text-rose-300">
+              <span id="subject-error" className="mt-2 block text-rose-300">
                 {fields.subject[0]}
               </span>
             )}
@@ -106,6 +147,10 @@ export default function CreateTicketPage() {
               Category
               <select
                 name="category_id"
+                onChange={(event) => edit('category_id', event.target.value)}
+                aria-describedby={
+                  fields.category_id ? 'category_id-error' : undefined
+                }
                 className="ticket-input"
                 defaultValue=""
                 required
@@ -124,7 +169,10 @@ export default function CreateTicketPage() {
                 ))}
               </select>
               {fields.category_id && (
-                <span className="mt-2 block text-rose-300">
+                <span
+                  id="category_id-error"
+                  className="mt-2 block text-rose-300"
+                >
                   {fields.category_id[0]}
                 </span>
               )}
@@ -147,14 +195,25 @@ export default function CreateTicketPage() {
             Description
             <textarea
               name="description"
+              onChange={(event) => edit('description', event.target.value)}
+              aria-describedby={
+                fields.description ? 'description-error' : 'description-hint'
+              }
               rows={6}
               required
               className="ticket-input"
               aria-invalid={Boolean(fields.description)}
               placeholder="Include the device or app, when the issue started, and what you have tried."
             />
+            <span
+              id="description-hint"
+              className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-400"
+            >
+              <span>Minimum 10 characters</span>
+              <span>{lengths.description} / 5000</span>
+            </span>
             {fields.description && (
-              <span className="mt-2 block text-rose-300">
+              <span id="description-error" className="mt-2 block text-rose-300">
                 {fields.description[0]}
               </span>
             )}

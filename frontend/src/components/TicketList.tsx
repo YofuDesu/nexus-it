@@ -1,3 +1,4 @@
+import { usePageFocus } from '../hooks/usePageFocus'
 import { ticketLabels, visibleTo } from '../config/ticketAccess'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../context/AuthContext'
@@ -28,6 +29,7 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
     error,
     retry,
   } = useTicketData<TicketPage>('/api/tickets?' + query)
+  const { target, requestFocus } = usePageFocus(Boolean(result || error))
   const Heading = recent ? 'h2' : 'h1'
   if (!user) return null
   const title = ticketLabels[user.role]
@@ -36,6 +38,7 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
   function goTo(next: number) {
     const nextPage = new URLSearchParams(filters)
     if (next > 1) nextPage.set('page', String(next))
+    requestFocus()
     setParams(nextPage)
   }
 
@@ -77,7 +80,13 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
           apply={setParams}
         />
       )}
-      <div className="divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900">
+      <div
+        ref={target}
+        tabIndex={-1}
+        role="region"
+        aria-label={recent ? 'Latest requests' : `Ticket results, page ${page}`}
+        className="scroll-mt-24 focus-visible:outline-blue-300 divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900"
+      >
         {mismatch ? (
           <p role="alert" className="p-6 text-rose-300">
             The server returned tickets outside your access. Refresh and contact
@@ -142,7 +151,7 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
       {!recent && !mismatch && result && (
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <p aria-live="polite" className="mr-auto text-slate-300">
-            {result.meta.total} total · Page {page}
+            {result.meta.total} total · Page {page} of {result.meta.last_page}
           </p>
           <button
             className="rounded-lg bg-slate-800 px-4 py-3 disabled:opacity-50"

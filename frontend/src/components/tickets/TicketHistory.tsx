@@ -1,3 +1,4 @@
+import { usePageFocus } from '../../hooks/usePageFocus'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTicketData } from '../../hooks/useTicketData'
 import {
@@ -84,6 +85,12 @@ function HistoryPanel({
   const { data, error, retry } = useTicketData<HistoryPage>(
     `/api/tickets/${ticket.id}/${section}?page=${page}&per_page=${pageSize}`,
   )
+  const { target, requestFocus } = usePageFocus(Boolean(data || error))
+  function goTo(next: number) {
+    setNotice('')
+    requestFocus()
+    setPage(next)
+  }
   const internal = section === 'notes'
   const body = section === 'activities' ? '' : drafts[section]
   const closed = ticket.status === 'closed'
@@ -133,7 +140,13 @@ function HistoryPanel({
   }
 
   return (
-    <div className="space-y-5 text-sm">
+    <div
+      ref={target}
+      role="region"
+      aria-label={`${labels[section]}, page ${page}`}
+      tabIndex={-1}
+      className="scroll-mt-24 space-y-5 text-sm focus-visible:outline-blue-300"
+    >
       <h2 className="sr-only">{labels[section]}</h2>
       {internal ? (
         <p className="rounded-lg border border-amber-400/25 bg-amber-400/5 p-3 text-amber-200">
@@ -206,7 +219,7 @@ function HistoryPanel({
                 type="button"
                 className="py-2 text-blue-300 disabled:text-slate-500"
                 disabled={busy || page <= 1}
-                onClick={() => setPage(page - 1)}
+                onClick={() => goTo(page - 1)}
               >
                 Previous
               </button>
@@ -217,7 +230,7 @@ function HistoryPanel({
                 type="button"
                 className="py-2 text-blue-300 disabled:text-slate-500"
                 disabled={busy || page >= data.meta.last_page}
-                onClick={() => setPage(page + 1)}
+                onClick={() => goTo(page + 1)}
               >
                 Next
               </button>
@@ -251,7 +264,7 @@ function HistoryPanel({
                 setNotice('')
               }}
               className={
-                'w-full resize-y rounded-lg border bg-slate-950 p-3 leading-6 focus:outline-2 ' +
+                'w-full text-base resize-y rounded-lg border bg-slate-950 p-3 leading-6 focus:outline-2 ' +
                 (internal
                   ? 'border-amber-400/40 focus:outline-amber-400'
                   : 'border-slate-700 focus:outline-blue-400')
