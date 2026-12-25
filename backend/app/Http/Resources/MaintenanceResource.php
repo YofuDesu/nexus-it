@@ -26,6 +26,7 @@ class MaintenanceResource extends JsonResource
         ];
 
         if ($request->user()->can('viewPrivateDetails', Asset::class)) {
+            $data['ticket_id'] = $this->ticket_id;
             $data['cost'] = $this->cost;
             $data['opened_by'] = $this->opened_by;
             $data['completed_by'] = $this->completed_by;

@@ -7,9 +7,11 @@ use App\Enums\AssetCondition;
 use App\Enums\AssetStatus;
 use App\Enums\MaintenanceKind;
 use App\Enums\MaintenanceOutcome;
+use App\Enums\TicketStatus;
 use App\Models\Asset;
 use App\Models\Location;
 use App\Models\MaintenanceRecord;
+use App\Models\Ticket;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -55,6 +57,9 @@ final class AssetLifecycle
         try {
             return DB::transaction(function () use ($actor, $asset, $action, $data, $record) {
                 $asset = Asset::query()->lockForUpdate()->findOrFail($asset->id);
+                $ticket = isset($data['ticket_id'])
+                    ? Ticket::query()->lockForUpdate()->find($data['ticket_id'])
+                    : null;
                 $destination = isset($data['to_location_id'])
                     ? Location::query()->lockForUpdate()->find($data['to_location_id'])
                     : null;
@@ -71,7 +76,7 @@ final class AssetLifecycle
 
                 $work = $asset->openMaintenance()->lockForUpdate()->first();
                 $editing = in_array($action, ['update', 'complete'], true);
-                $privileged = ! $editing || array_key_exists('cost', $data)
+                $privileged = ! $editing || isset($data['ticket_id']) || array_key_exists('cost', $data)
                     || isset($data['technician_id']) || ($data['outcome'] ?? null) === 'unrepairable';
                 Gate::forUser($actor)->authorize($privileged ? 'manageLifecycle' : 'serviceAsset', $asset);
 
@@ -86,6 +91,18 @@ final class AssetLifecycle
                 }
                 if ($editing && (! $work || $work->id !== $record)) {
                     abort(409, 'This is not the current open maintenance record for this asset.');
+                }
+
+                if (isset($data['ticket_id'])) {
+                    if (! $ticket || $ticket->status === TicketStatus::Closed
+                        || ! $asset->tickets()->whereKey($ticket->id)->exists()) {
+                        throw ValidationException::withMessages([
+                            'ticket_id' => 'Select an active link to a non-closed ticket for this asset.',
+                        ]);
+                    }
+                    if ($work?->ticket_id !== null && $work->ticket_id !== $ticket->id) {
+                        abort(409, 'The maintenance record already references a different ticket.');
+                    }
                 }
 
                 if (isset($data['technician_id'])) {
@@ -144,6 +161,7 @@ final class AssetLifecycle
         $work = new MaintenanceRecord();
         $work->asset_id = $asset->id;
         $work->technician_id = (int) $data['technician_id'];
+        $work->ticket_id = $data['ticket_id'] ?? null;
         $work->opened_by = $actor->id;
         $work->started_at = $now;
         $work->kind = MaintenanceKind::from($data['kind']);
@@ -162,7 +180,7 @@ final class AssetLifecycle
 
     private function update(Asset $asset, MaintenanceRecord $work, User $actor, array $data, CarbonInterface $now): void
     {
-        foreach (['cost', 'technician_id', 'work_performed'] as $field) {
+        foreach (['cost', 'technician_id', 'work_performed', 'ticket_id'] as $field) {
             if (array_key_exists($field, $data)) {
                 $work->setAttribute($field, $data[$field]);
             }

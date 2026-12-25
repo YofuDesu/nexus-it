@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetCustodyController;
+use App\Http\Controllers\AssetHistoryController;
 use App\Http\Controllers\AssetLifecycleController;
+use App\Http\Controllers\AssetTicketController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
@@ -50,6 +52,15 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/shared-deployments', 'deploy');
             Route::post('/shared-withdrawals', 'withdraw');
         });
+
+    Route::get('/tickets/{ticket}/assets', [AssetTicketController::class, 'assets'])->whereNumber('ticket');
+    Route::post('/tickets/{ticket}/assets', [AssetTicketController::class, 'store'])->whereNumber('ticket');
+    Route::delete('/tickets/{ticket}/assets/{asset}', [AssetTicketController::class, 'destroy'])
+        ->whereNumber('ticket')->whereNumber('asset');
+    Route::get('/assets/{asset}/tickets', [AssetTicketController::class, 'tickets'])->whereNumber('asset');
+    Route::get('/assets/{asset}/activities', [AssetHistoryController::class, 'activities'])->whereNumber('asset');
+    Route::get('/assets/{asset}/assignments', [AssetHistoryController::class, 'assignments'])->whereNumber('asset');
+    Route::get('/assets/{asset}/transfers', [AssetHistoryController::class, 'transfers'])->whereNumber('asset');
 
     Route::get('/ticket-categories', \App\Http\Controllers\TicketCategoryOptionsController::class);
 

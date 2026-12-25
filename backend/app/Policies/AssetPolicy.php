@@ -55,6 +55,19 @@ class AssetPolicy
                 && $asset->openMaintenance()->where('technician_id', $user->id)->exists());
     }
 
+    public function viewFullHistory(User $user, Asset $asset): bool
+    {
+        return $user->role?->slug === 'administrator';
+    }
+
+    public function viewServiceHistory(User $user, Asset $asset): bool
+    {
+        return $user->role?->slug === 'technician' && (
+            $asset->openMaintenance()->where('technician_id', $user->id)->exists()
+            || $asset->tickets()->where('tickets.assigned_to', $user->id)->exists()
+        );
+    }
+
     public function delete(User $user, Asset $asset): bool
     {
         return false;

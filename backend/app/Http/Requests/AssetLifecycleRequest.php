@@ -39,6 +39,10 @@ class AssetLifecycleRequest extends FormRequest
             $rules['cost'] = ['nullable', 'numeric', 'regex:/^\d{1,10}(\.\d{1,2})?$/D'];
         }
 
+        if ($admin && in_array($action, ['start', 'update'], true)) {
+            $rules['ticket_id'] = ['sometimes', ...$id];
+        }
+
         if ($action === 'start') {
             $rules['technician_id'] = $id;
             $rules['kind'] = ['required', 'string', Rule::enum(MaintenanceKind::class)];
@@ -85,7 +89,7 @@ class AssetLifecycleRequest extends FormRequest
                 $validator->errors()->add($key, 'This field is not allowed for this operation.');
             }
             if ($this->route()->getActionMethod() === 'update'
-                && ! $this->hasAny(['technician_id', 'work_performed', 'cost'])) {
+                && ! $this->hasAny(['technician_id', 'work_performed', 'cost', 'ticket_id'])) {
                 $validator->errors()->add('maintenance', 'Supply at least one change.');
             }
         }];
