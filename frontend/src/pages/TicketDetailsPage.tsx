@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+import TicketManagement from '../components/tickets/TicketManagement'
 import { Link, useLocation, useParams } from 'react-router'
 import StatusBadge from '../components/tickets/StatusBadge'
 import { useTicketData } from '../hooks/useTicketData'
@@ -6,7 +9,17 @@ import Icon from '../components/layout/Icon'
 
 export default function TicketDetailsPage() {
   const { id } = useParams()
+  return <TicketView key={id} id={id} />
+}
+
+function TicketView({ id }: { id?: string }) {
+  const { user } = useAuth()
+  const staff = user?.role === 'administrator' || user?.role === 'technician'
+  const [busy, setBusy] = useState(false)
   const { state } = useLocation()
+  const [notice, setNotice] = useState(
+    state?.created ? `Ticket #${id} submitted successfully.` : '',
+  )
   const list = typeof state?.list === 'string' ? state.list : ''
   const valid = id && /^[1-9]\d*$/.test(id)
   const { data, error, retry } = useTicketData<{ data: TicketDetails }>(
@@ -25,7 +38,11 @@ export default function TicketDetailsPage() {
         </Link>
         {valid && (
           <button
-            onClick={retry}
+            disabled={busy}
+            onClick={() => {
+              setNotice('')
+              retry()
+            }}
             className="flex gap-2 rounded-lg p-3 hover:bg-slate-800"
           >
             <Icon name="refresh" />
@@ -33,12 +50,12 @@ export default function TicketDetailsPage() {
           </button>
         )}
       </div>
-      {state?.created && (
+      {notice && (
         <p
           role="status"
           className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-300"
         >
-          Ticket #{id} submitted successfully.
+          {notice}
         </p>
       )}
       {problem ? (
@@ -57,14 +74,30 @@ export default function TicketDetailsPage() {
             {ticket.subject}
           </h1>
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-            <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-6">
-              <h2 className="mb-5 border-b border-slate-800 pb-4 text-lg font-semibold">
-                Description
-              </h2>
-              <p className="leading-7 whitespace-pre-wrap text-slate-300 wrap-anywhere">
-                {ticket.description}
-              </p>
-            </article>
+            <div className="min-w-0 space-y-6">
+              <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-6">
+                <h2 className="mb-5 border-b border-slate-800 pb-4 text-lg font-semibold">
+                  Description
+                </h2>
+                <p className="leading-7 whitespace-pre-wrap text-slate-300 wrap-anywhere">
+                  {ticket.description}
+                </p>
+              </article>
+              {staff && (
+                <TicketManagement
+                  ticket={ticket}
+                  onBusy={(saving) => {
+                    if (saving) setNotice('')
+                    setBusy(saving)
+                  }}
+                  refresh={retry}
+                  onSaved={(message) => {
+                    setNotice(message)
+                    retry()
+                  }}
+                />
+              )}
+            </div>
             <aside className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
               <h2 className="text-lg font-semibold">Ticket details</h2>
               <dl className="mt-3 divide-y divide-slate-800 text-sm">

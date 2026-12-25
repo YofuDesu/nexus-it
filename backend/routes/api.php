@@ -24,6 +24,9 @@ Route::get('/auth/me', [AuthController::class, 'me'])
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/ticket-categories', \App\Http\Controllers\TicketCategoryOptionsController::class);
 
+    Route::get('/tickets/{ticket}/management-options', \App\Http\Controllers\TicketManagementOptionsController::class)
+        ->whereNumber('ticket');
+
     Route::get('/tickets', [TicketController::class, 'index']);
 
     Route::post('/tickets', [TicketController::class, 'store']);

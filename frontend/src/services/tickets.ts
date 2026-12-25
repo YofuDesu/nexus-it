@@ -100,3 +100,34 @@ export async function createTicket(draft: TicketDraft) {
     throw new Error('Missing ticket ID')
   return result.ticket.id
 }
+
+export interface ManagementOptions {
+  can_assign: boolean
+  technicians: Person[]
+  statuses: TicketRow['status'][]
+  priorities: TicketRow['priority'][]
+}
+
+export type TicketUpdate =
+  | { action: 'assignment'; body: { assigned_to: number | null } }
+  | { action: 'status'; body: { status: TicketRow['status'] } }
+  | { action: 'priority'; body: { priority: TicketRow['priority'] } }
+
+export async function updateTicket(id: number, update: TicketUpdate) {
+  const token = await initializeCsrf()
+  const response = await fetch(`/api/tickets/${id}/${update.action}`, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-XSRF-TOKEN': token,
+    },
+    body: JSON.stringify(update.body),
+  })
+  if (response.status === 409) {
+    const body = await response.json().catch(() => null)
+    throw new TicketError(body?.message || 'This change is no longer allowed.')
+  }
+  return readResponse<{ message: string }>(response)
+}
