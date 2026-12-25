@@ -57,7 +57,7 @@ class TicketCreationTest extends DatabaseTestCase
         ]);
     }
 
-    public function test_technician_can_create_ticket(): void
+    public function test_technician_cannot_create_ticket(): void
     {
         $user = User::factory()
             ->withRole('technician')
@@ -65,11 +65,12 @@ class TicketCreationTest extends DatabaseTestCase
 
         $this->actingAs($user, 'web')
             ->postJson('/api/tickets', $this->ticketData())
-            ->assertCreated()
-            ->assertJsonPath('ticket.requester_id', $user->id);
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('tickets', 0);
     }
 
-    public function test_administrator_can_create_ticket(): void
+    public function test_administrator_cannot_create_ticket(): void
     {
         $user = User::factory()
             ->withRole('administrator')
@@ -77,8 +78,9 @@ class TicketCreationTest extends DatabaseTestCase
 
         $this->actingAs($user, 'web')
             ->postJson('/api/tickets', $this->ticketData())
-            ->assertCreated()
-            ->assertJsonPath('ticket.requester_id', $user->id);
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('tickets', 0);
     }
 
     public function test_guest_cannot_create_ticket(): void

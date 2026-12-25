@@ -49,6 +49,7 @@ class TicketCommentApiTest extends DatabaseTestCase
         ]);
 
         $this->ticket->requester()->associate($this->requester);
+        $this->ticket->technician()->associate($this->technician);
         $this->ticket->save();
     }
 

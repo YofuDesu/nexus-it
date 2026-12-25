@@ -54,6 +54,7 @@ class TicketNoteApiTest extends DatabaseTestCase
         ]);
 
         $ticket->requester()->associate($this->requester);
+        $ticket->technician()->associate($this->technician);
         $ticket->save();
 
         return $ticket;

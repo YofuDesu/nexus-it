@@ -17,7 +17,10 @@ class TicketActivityResource extends JsonResource
     {
         $user = $request->user();
 
-        $isStaff = $user->can('viewAll', Ticket::class);
+        $ticket = $request->route('ticket');
+        $isStaff = $ticket instanceof Ticket
+            && $this->ticket_id === $ticket->id
+            && $user->can('viewStaffHistory', $ticket);
 
         $isActor = $this->actor_id === $user->id;
 

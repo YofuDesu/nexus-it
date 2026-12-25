@@ -1,0 +1,59 @@
+.workspace :is(a, button, summary):focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+.workspace :is(a, button:enabled, summary) {
+  cursor: pointer;
+}
+html:has(.workspace dialog[open]) {
+  overflow: hidden;
+}
+.workspace .welcome {
+  background:
+    radial-gradient(ellipse 62% 160% at 90% 70%, #173e87, transparent),
+    linear-gradient(110deg, #101e3c, #0e234c);
+}
+
+.workspace .ticket-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.5rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--color-slate-700);
+  background: var(--color-slate-950);
+  color: var(--color-slate-100);
+  color-scheme: dark;
+  font-size: 1rem;
+  font-weight: 400;
+  padding: 0.75rem;
+}
+.workspace .ticket-input:focus {
+  outline: 2px solid var(--color-blue-400);
+}
+.workspace .ticket-input[aria-invalid='true'] {
+  border-color: var(--color-rose-400);
+}
+.workspace .ticket-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.7rem;
+  background: var(--color-blue-600);
+  padding: 0.75rem 1.125rem;
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.workspace .ticket-primary:hover {
+  background: var(--color-blue-700);
+}
+.workspace .ticket-primary:disabled {
+  opacity: 0.55;
+}
+
+/* Keep keyboard focus below the sticky navigation bar. */
+.workspace main :is(a, button, input, select, textarea) {
+  scroll-margin-top: 6rem;
+}

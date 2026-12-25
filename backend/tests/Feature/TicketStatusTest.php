@@ -49,6 +49,7 @@ class TicketStatusTest extends DatabaseTestCase
         ]);
 
         $this->ticket->requester()->associate($this->requester);
+        $this->ticket->technician()->associate($this->technician);
         $this->ticket->save();
     }
 
@@ -114,7 +115,8 @@ class TicketStatusTest extends DatabaseTestCase
         $previousResolution = $this->ticket->resolved_at?->toDateTimeString();
         $previousClosure = $this->ticket->closed_at?->toDateTimeString();
 
-        $response = $this->actingAs($this->technician, 'web')
+        $actor = $from === 'resolved' ? $this->administrator : $this->technician;
+        $response = $this->actingAs($actor, 'web')
             ->patchJson($this->endpoint(), [
                 'status' => $to,
             ]);
@@ -164,14 +166,15 @@ class TicketStatusTest extends DatabaseTestCase
         }
     }
 
-    public function test_administrator_can_update_ticket_status(): void
+    public function test_administrator_cannot_start_work(): void
     {
         $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'status' => 'in_progress',
             ])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'in_progress');
+            ->assertForbidden();
+
+        $this->assertSame(TicketStatus::Open, $this->ticket->refresh()->status);
     }
 
     public function test_requester_cannot_update_ticket_status(): void

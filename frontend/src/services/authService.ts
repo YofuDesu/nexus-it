@@ -51,7 +51,7 @@ export class AuthApiError extends Error {
   }
 }
 
-async function initializeCsrf(): Promise<string> {
+export async function initializeCsrf(): Promise<string> {
   const response = await fetch('/sanctum/csrf-cookie', {
     credentials: 'same-origin',
     headers: {
