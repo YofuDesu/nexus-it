@@ -18,7 +18,9 @@ export default function TopNavbar({
   openDrawer,
 }: Props) {
   const { pathname } = useLocation()
-  const current = navigation(user.role).find((item) => item.to === pathname)
+  const current = navigation(user.role).find((item) =>
+    item.to === pathname || (item.to === '/knowledge-base' && pathname.startsWith('/knowledge-base/'))
+  )
   const assetTitle =
     pathname === '/assets/new'
       ? 'Register asset'
