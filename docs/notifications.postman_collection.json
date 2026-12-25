@@ -1,0 +1,211 @@
+{
+  "info": {
+    "name": "Nexus IT | Ticket notifications",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "List unread",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications?filter=unread&per_page=20",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Inbox request succeeded', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.unset('notificationId');",
+              "const first = pm.response.json().data?.[0];",
+              "if (first) pm.collectionVariables.set('notificationId', String(first.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List all",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Inbox request succeeded', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List read",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications?filter=read",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Inbox request succeeded', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unread count",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications/unread-count",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Inbox request succeeded', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mark one read",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Inbox request succeeded', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mark all read",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/notifications/read-all",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const token = pm.cookies.get('XSRF-TOKEN');",
+              "if (!token) throw new Error('Sign in on the same local origin first.');",
+              "pm.request.headers.upsert({key:'X-XSRF-TOKEN', value:decodeURIComponent(token)});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Inbox request succeeded', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ use App\Http\Controllers\AssetHistoryController;
 use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AssetTicketController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KnowledgeArticleController;
 use App\Http\Controllers\KnowledgeCategoryController;
 use App\Http\Controllers\TicketCommentController;
@@ -29,6 +30,14 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [InboxController::class, 'index']);
+        Route::get('/unread-count', [InboxController::class, 'unreadCount']);
+        Route::patch('/read-all', [InboxController::class, 'readAll']);
+        Route::patch('/{notification}/read', [InboxController::class, 'read'])
+            ->whereNumber('notification');
+    });
+
     Route::prefix('knowledge-base')->group(function () {
         Route::get('/categories', [KnowledgeCategoryController::class, 'index']);
         Route::post('/categories', [KnowledgeCategoryController::class, 'store']);

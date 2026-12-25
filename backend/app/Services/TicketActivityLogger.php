@@ -12,6 +12,8 @@ use RuntimeException;
 
 class TicketActivityLogger
 {
+    public function __construct(private readonly TicketInbox $inbox) {}
+
     public function created(Ticket $ticket, User $actor): void
     {
         $this->record(
@@ -96,5 +98,7 @@ class TicketActivityLogger
                 'Unable to save the ticket activity.'
             );
         }
+
+        $this->inbox->activity($ticket, $activity);
     }
 }
