@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetCustodyController;
+use App\Http\Controllers\AssetHistoryController;
+use App\Http\Controllers\AssetLifecycleController;
+use App\Http\Controllers\AssetTicketController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
@@ -22,6 +27,41 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/assets', [AssetController::class, 'index']);
+    Route::get('/assets/options', [AssetController::class, 'options']);
+    Route::post('/assets', [AssetController::class, 'store']);
+    Route::get('/assets/{asset}', [AssetController::class, 'show'])->whereNumber('asset');
+    Route::patch('/assets/{asset}', [AssetController::class, 'update'])->whereNumber('asset');
+
+    Route::get('/assets/{asset}/custody', [AssetCustodyController::class, 'show'])
+        ->whereNumber('asset');
+    Route::get('/assets/{asset}/recipients', [AssetCustodyController::class, 'recipients'])
+        ->whereNumber('asset');
+    Route::post('/assets/{asset}/{operation}', [AssetCustodyController::class, 'store'])
+        ->whereNumber('asset')
+        ->whereIn('operation', ['assignments', 'returns', 'handovers', 'transfers']);
+
+    Route::get('/maintenance', [AssetLifecycleController::class, 'index']);
+    Route::prefix('assets/{asset}')->where(['asset' => '[0-9]+'])
+        ->controller(AssetLifecycleController::class)->group(function () {
+            Route::get('/lifecycle', 'show');
+            Route::post('/maintenance', 'start');
+            Route::patch('/maintenance/{record}', 'update')->whereNumber('record');
+            Route::post('/maintenance/{record}/completion', 'complete')->whereNumber('record');
+            Route::post('/retirement', 'retire');
+            Route::post('/shared-deployments', 'deploy');
+            Route::post('/shared-withdrawals', 'withdraw');
+        });
+
+    Route::get('/tickets/{ticket}/assets', [AssetTicketController::class, 'assets'])->whereNumber('ticket');
+    Route::post('/tickets/{ticket}/assets', [AssetTicketController::class, 'store'])->whereNumber('ticket');
+    Route::delete('/tickets/{ticket}/assets/{asset}', [AssetTicketController::class, 'destroy'])
+        ->whereNumber('ticket')->whereNumber('asset');
+    Route::get('/assets/{asset}/tickets', [AssetTicketController::class, 'tickets'])->whereNumber('asset');
+    Route::get('/assets/{asset}/activities', [AssetHistoryController::class, 'activities'])->whereNumber('asset');
+    Route::get('/assets/{asset}/assignments', [AssetHistoryController::class, 'assignments'])->whereNumber('asset');
+    Route::get('/assets/{asset}/transfers', [AssetHistoryController::class, 'transfers'])->whereNumber('asset');
+
     Route::get('/ticket-categories', \App\Http\Controllers\TicketCategoryOptionsController::class);
 
     Route::get('/tickets/{ticket}/management-options', \App\Http\Controllers\TicketManagementOptionsController::class)

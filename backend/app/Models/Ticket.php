@@ -6,6 +6,7 @@ use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ticket extends Model
@@ -68,5 +69,18 @@ class Ticket extends Model
         return $this->hasMany(TicketActivity::class)
             ->orderBy('created_at')
             ->orderBy('id');
+    }
+
+    public function assets(): BelongsToMany
+    {
+        return $this->belongsToMany(Asset::class, 'asset_ticket')
+            ->using(AssetTicket::class)
+            ->withPivot(['linked_by', 'linked_at', 'unlinked_by', 'unlinked_at'])
+            ->wherePivotNull('unlinked_at');
+    }
+
+    public function maintenanceRecords(): HasMany
+    {
+        return $this->hasMany(MaintenanceRecord::class);
     }
 }

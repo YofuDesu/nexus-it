@@ -53,6 +53,19 @@ class TicketPolicy
         return $user->role?->slug === 'requester';
     }
 
+    public function linkAssets(User $user, Ticket $ticket): bool
+    {
+        return $this->isAdministrator($user)
+            || ($user->role?->slug === 'requester'
+                && $ticket->requester_id === $user->id
+                && $ticket->status === TicketStatus::Open);
+    }
+
+    public function unlinkAsset(User $user, Ticket $ticket): bool
+    {
+        return $this->isAdministrator($user);
+    }
+
     public function assign(User $user, Ticket $ticket): bool
     {
         return $this->isAdministrator($user);
