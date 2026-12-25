@@ -33,6 +33,11 @@ class AssetPolicy
         return $user->role?->slug === 'administrator';
     }
 
+    public function manageCustody(User $user, Asset $asset): bool
+    {
+        return $user->role?->slug === 'administrator';
+    }
+
     public function delete(User $user, Asset $asset): bool
     {
         return false;

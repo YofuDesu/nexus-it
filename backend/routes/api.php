@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetCustodyController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
@@ -28,6 +29,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/assets', [AssetController::class, 'store']);
     Route::get('/assets/{asset}', [AssetController::class, 'show'])->whereNumber('asset');
     Route::patch('/assets/{asset}', [AssetController::class, 'update'])->whereNumber('asset');
+
+    Route::get('/assets/{asset}/custody', [AssetCustodyController::class, 'show'])
+        ->whereNumber('asset');
+    Route::get('/assets/{asset}/recipients', [AssetCustodyController::class, 'recipients'])
+        ->whereNumber('asset');
+    Route::post('/assets/{asset}/{operation}', [AssetCustodyController::class, 'store'])
+        ->whereNumber('asset')
+        ->whereIn('operation', ['assignments', 'returns', 'handovers', 'transfers']);
 
     Route::get('/ticket-categories', \App\Http\Controllers\TicketCategoryOptionsController::class);
 
