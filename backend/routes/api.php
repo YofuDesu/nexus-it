@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetCustodyController;
+use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
@@ -37,6 +38,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/assets/{asset}/{operation}', [AssetCustodyController::class, 'store'])
         ->whereNumber('asset')
         ->whereIn('operation', ['assignments', 'returns', 'handovers', 'transfers']);
+
+    Route::get('/maintenance', [AssetLifecycleController::class, 'index']);
+    Route::prefix('assets/{asset}')->where(['asset' => '[0-9]+'])
+        ->controller(AssetLifecycleController::class)->group(function () {
+            Route::get('/lifecycle', 'show');
+            Route::post('/maintenance', 'start');
+            Route::patch('/maintenance/{record}', 'update')->whereNumber('record');
+            Route::post('/maintenance/{record}/completion', 'complete')->whereNumber('record');
+            Route::post('/retirement', 'retire');
+            Route::post('/shared-deployments', 'deploy');
+            Route::post('/shared-withdrawals', 'withdraw');
+        });
 
     Route::get('/ticket-categories', \App\Http\Controllers\TicketCategoryOptionsController::class);
 

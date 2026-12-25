@@ -38,6 +38,23 @@ class AssetPolicy
         return $user->role?->slug === 'administrator';
     }
 
+    public function manageLifecycle(User $user, Asset $asset): bool
+    {
+        return $user->role?->slug === 'administrator';
+    }
+
+    public function listMaintenance(User $user): bool
+    {
+        return in_array($user->role?->slug, ['administrator', 'technician'], true);
+    }
+
+    public function serviceAsset(User $user, Asset $asset): bool
+    {
+        return $this->manageLifecycle($user, $asset)
+            || ($user->role?->slug === 'technician'
+                && $asset->openMaintenance()->where('technician_id', $user->id)->exists());
+    }
+
     public function delete(User $user, Asset $asset): bool
     {
         return false;
