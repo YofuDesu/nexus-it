@@ -50,4 +50,54 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function assetAssignments(): HasMany
+    {
+        return $this->hasMany(AssetAssignment::class);
+    }
+
+    public function currentAssetAssignments(): HasMany
+    {
+        return $this->hasMany(AssetAssignment::class)->whereNull('returned_at');
+    }
+
+    public function registeredAssets(): HasMany
+    {
+        return $this->hasMany(Asset::class, 'created_by');
+    }
+
+    public function issuedAssignments(): HasMany
+    {
+        return $this->hasMany(AssetAssignment::class, 'assigned_by');
+    }
+
+    public function receivedAssignments(): HasMany
+    {
+        return $this->hasMany(AssetAssignment::class, 'received_by');
+    }
+
+    public function assetTransfers(): HasMany
+    {
+        return $this->hasMany(AssetTransfer::class, 'transferred_by');
+    }
+
+    public function maintenanceRecords(): HasMany
+    {
+        return $this->hasMany(MaintenanceRecord::class, 'technician_id');
+    }
+
+    public function openedMaintenanceRecords(): HasMany
+    {
+        return $this->hasMany(MaintenanceRecord::class, 'opened_by');
+    }
+
+    public function completedMaintenanceRecords(): HasMany
+    {
+        return $this->hasMany(MaintenanceRecord::class, 'completed_by');
+    }
+
+    public function assetActivities(): HasMany
+    {
+        return $this->hasMany(AssetActivity::class, 'actor_id');
+    }
 }
