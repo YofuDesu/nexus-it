@@ -131,3 +131,47 @@ export async function updateTicket(id: number, update: TicketUpdate) {
   }
   return readResponse<{ message: string }>(response)
 }
+
+export type MessageChannel = 'comments' | 'notes'
+export interface TicketMessage {
+  id: number
+  body: string
+  author: Person
+  created_at: string
+}
+export interface TicketActivity {
+  id: number
+  description: string
+  actor: { name: string }
+  created_at: string
+}
+export interface HistoryPage {
+  data: TicketMessage[] | TicketActivity[]
+  meta: TicketPage['meta']
+}
+
+export async function postTicketMessage(
+  id: number,
+  channel: MessageChannel,
+  body: string,
+  signal: AbortSignal,
+) {
+  const token = await initializeCsrf()
+  const response = await fetch(`/api/tickets/${id}/${channel}`, {
+    method: 'POST',
+    signal,
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-XSRF-TOKEN': token,
+    },
+    body: JSON.stringify({ body }),
+  })
+  if (response.status === 409) {
+    throw new TicketError(
+      'This ticket is closed. Refresh to see its latest status.',
+    )
+  }
+  return readResponse<{ message: string; data: TicketMessage }>(response)
+}

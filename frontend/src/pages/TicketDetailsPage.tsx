@@ -1,3 +1,6 @@
+import TicketHistory, {
+  type HistorySection,
+} from '../components/tickets/TicketHistory'
 import { visibleTo } from '../config/ticketAccess'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -10,13 +13,17 @@ import Icon from '../components/layout/Icon'
 
 export default function TicketDetailsPage() {
   const { id } = useParams()
-  return <TicketView key={id} id={id} />
+  const { user } = useAuth()
+  return <TicketView key={`${id}-${user?.id}-${user?.role}`} id={id} />
 }
 
 function TicketView({ id }: { id?: string }) {
   const { user } = useAuth()
   const staff = user?.role === 'administrator' || user?.role === 'technician'
   const [busy, setBusy] = useState(false)
+  const [posting, setPosting] = useState(false)
+  const [section, setSection] = useState<HistorySection>('comments')
+  const [drafts, setDrafts] = useState({ comments: '', notes: '' })
   const { state } = useLocation()
   const [notice, setNotice] = useState(
     state?.created ? `Ticket #${id} submitted successfully.` : '',
@@ -44,7 +51,7 @@ function TicketView({ id }: { id?: string }) {
         </Link>
         {valid && (
           <button
-            disabled={busy}
+            disabled={busy || posting}
             onClick={() => {
               setNotice('')
               retry()
@@ -90,20 +97,34 @@ function TicketView({ id }: { id?: string }) {
                 </p>
               </article>
               {staff && (
-                <TicketManagement
-                  admin={user?.role === 'administrator'}
-                  ticket={ticket}
-                  onBusy={(saving) => {
-                    if (saving) setNotice('')
-                    setBusy(saving)
-                  }}
-                  refresh={retry}
-                  onSaved={(message) => {
-                    setNotice(message)
-                    retry()
-                  }}
-                />
+                <fieldset disabled={posting} className="min-w-0">
+                  <TicketManagement
+                    admin={user?.role === 'administrator'}
+                    ticket={ticket}
+                    onBusy={(saving) => {
+                      if (saving) setNotice('')
+                      setBusy(saving)
+                    }}
+                    refresh={retry}
+                    onSaved={(message) => {
+                      setNotice(message)
+                      retry()
+                    }}
+                  />
+                </fieldset>
               )}
+              <TicketHistory
+                ticket={ticket}
+                staff={staff}
+                busy={busy || posting}
+                onPosting={setPosting}
+                section={section}
+                onSelect={setSection}
+                drafts={drafts}
+                onDraft={(channel, value) =>
+                  setDrafts((previous) => ({ ...previous, [channel]: value }))
+                }
+              />
             </div>
             <aside className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
               <h2 className="text-lg font-semibold">Ticket details</h2>
