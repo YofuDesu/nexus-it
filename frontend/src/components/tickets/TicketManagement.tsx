@@ -9,6 +9,7 @@ import {
 } from '../../services/tickets'
 
 interface Props {
+  admin: boolean
   ticket: TicketDetails
   onSaved: (message: string) => void
   onBusy: (busy: boolean) => void
@@ -35,6 +36,7 @@ function label(value: string) {
 function settings(
   ticket: TicketDetails,
   options: ManagementOptions,
+  admin: boolean,
 ): Setting[] {
   const technicians: Choice[] = options.technicians
     .filter((person) => person.id !== ticket.technician?.id)
@@ -49,7 +51,7 @@ function settings(
     })
   }
 
-  return [
+  const rows: Setting[] = [
     {
       action: 'assignment',
       title: 'Technician',
@@ -62,7 +64,19 @@ function settings(
       title: 'Status',
       current: label(ticket.status),
       choices: options.statuses
-        .filter((status) => status !== ticket.status)
+        .filter((status) => {
+          if (status === ticket.status) return false
+          if (admin)
+            return (
+              ticket.status === 'resolved' &&
+              (status === 'closed' || status === 'in_progress')
+            )
+          return (
+            ticket.status !== 'resolved' &&
+            ticket.status !== 'closed' &&
+            ['in_progress', 'pending', 'resolved'].includes(status)
+          )
+        })
         .map((status) => ({
           label: label(status),
           update: { action: 'status', body: { status } },
@@ -82,9 +96,11 @@ function settings(
       locked: 'Locked',
     },
   ]
+  return admin ? rows : rows.filter((row) => row.action === 'status')
 }
 
 export default function TicketManagement({
+  admin,
   ticket,
   onSaved,
   onBusy,
@@ -136,7 +152,7 @@ export default function TicketManagement({
       className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6"
     >
       <h2 id="management-title" className="text-lg font-semibold">
-        Manage ticket
+        {admin ? 'Manage ticket' : 'Update progress'}
       </h2>
       {error ? (
         <p role="alert" className="mt-3 text-sm text-rose-300">
@@ -158,11 +174,13 @@ export default function TicketManagement({
           )}
           {ticket.status === 'resolved' && (
             <p className="mt-2 text-sm text-slate-400">
-              Reopen the ticket to change its priority.
+              {admin
+                ? 'Review the resolution before closing or reopening this ticket.'
+                : 'Awaiting administrator review.'}
             </p>
           )}
           <div className="mt-4 divide-y divide-slate-800 border-t border-slate-800">
-            {settings(ticket, data.data).map((row) => {
+            {settings(ticket, data.data, admin).map((row) => {
               const active = editing === row.action
               const choice = selected
                 ? row.choices[Number(selected)]

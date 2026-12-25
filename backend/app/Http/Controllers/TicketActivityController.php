@@ -18,7 +18,7 @@ class TicketActivityController extends Controller
 
         $filters = $request->validated();
 
-        $isStaff = $user->can('viewAll', Ticket::class);
+        $isStaff = $user->can('viewStaffHistory', $ticket);
 
         $query = $ticket->activities();
 

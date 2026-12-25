@@ -69,7 +69,7 @@ class TicketPriorityTest extends DatabaseTestCase
     }
 
     #[DataProvider('priorities')]
-    public function test_technician_can_update_priority(
+    public function test_administrator_can_set_each_priority(
         string $priority
     ): void {
         $this->ticket->priority = $priority === 'medium'
@@ -78,7 +78,7 @@ class TicketPriorityTest extends DatabaseTestCase
 
         $this->ticket->save();
 
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'priority' => $priority,
             ])
@@ -129,7 +129,7 @@ class TicketPriorityTest extends DatabaseTestCase
 
     public function test_invalid_priority_is_rejected(): void
     {
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'priority' => 'super_urgent',
             ])
@@ -139,7 +139,7 @@ class TicketPriorityTest extends DatabaseTestCase
 
     public function test_priority_is_required(): void
     {
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['priority']);
@@ -170,7 +170,7 @@ class TicketPriorityTest extends DatabaseTestCase
         $this->ticket->resolved_at = now();
         $this->ticket->save();
 
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'priority' => 'low',
             ])
@@ -214,7 +214,7 @@ class TicketPriorityTest extends DatabaseTestCase
 
     public function test_protected_fields_are_rejected(): void
     {
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'priority' => 'high',
                 'status' => 'closed',
@@ -243,7 +243,7 @@ class TicketPriorityTest extends DatabaseTestCase
 
         $this->travel(5)->minutes();
 
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'priority' => 'medium',
             ])

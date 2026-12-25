@@ -1,3 +1,4 @@
+import { ticketLabels } from './ticketAccess'
 import type { Role } from '../services/authService'
 
 export const roleLabels: Record<Role, string> = {
@@ -11,7 +12,7 @@ export function navigation(role: Role) {
     { to: '/dashboard', label: 'Dashboard', icon: 'grid' },
     {
       to: '/tickets',
-      label: role === 'requester' ? 'My tickets' : 'All tickets',
+      label: ticketLabels[role],
       icon: 'ticket',
     },
     { to: '/account', label: 'My account', icon: 'user' },

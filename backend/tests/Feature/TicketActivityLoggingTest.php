@@ -212,6 +212,9 @@ class TicketActivityLoggingTest extends DatabaseTestCase
 
     public function test_status_change_records_activity(): void
     {
+        $this->ticket->technician()->associate($this->technician);
+        $this->ticket->save();
+
         $this->actingAs($this->technician, 'web')
             ->patchJson($this->endpoint('status'), [
                 'status' => 'in_progress',
@@ -229,7 +232,7 @@ class TicketActivityLoggingTest extends DatabaseTestCase
 
     public function test_priority_change_records_activity(): void
     {
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint('priority'), [
                 'priority' => 'high',
             ])
@@ -237,7 +240,7 @@ class TicketActivityLoggingTest extends DatabaseTestCase
 
         $this->assertActivity(
             $this->ticket,
-            $this->technician,
+            $this->administrator,
             'priority_changed',
             'medium',
             'high',
@@ -246,7 +249,7 @@ class TicketActivityLoggingTest extends DatabaseTestCase
 
     public function test_unchanged_priority_creates_no_activity(): void
     {
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint('priority'), [
                 'priority' => 'medium',
             ])
@@ -257,6 +260,9 @@ class TicketActivityLoggingTest extends DatabaseTestCase
 
     public function test_invalid_status_transition_creates_no_activity(): void
     {
+        $this->ticket->technician()->associate($this->technician);
+        $this->ticket->save();
+
         $this->ticket->status = TicketStatus::Closed;
         $this->ticket->closed_at = now();
         $this->ticket->save();
@@ -345,6 +351,9 @@ class TicketActivityLoggingTest extends DatabaseTestCase
 
     public function test_status_update_rolls_back_when_logging_fails(): void
     {
+        $this->ticket->technician()->associate($this->technician);
+        $this->ticket->save();
+
         $this->simulateLoggingFailure(
             'statusChanged',
             function () {
@@ -366,7 +375,7 @@ class TicketActivityLoggingTest extends DatabaseTestCase
         $this->simulateLoggingFailure(
             'priorityChanged',
             function () {
-                $this->actingAs($this->technician, 'web')
+                $this->actingAs($this->administrator, 'web')
                     ->patchJson($this->endpoint('priority'), [
                         'priority' => 'urgent',
                     ]);

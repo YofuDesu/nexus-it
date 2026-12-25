@@ -31,11 +31,10 @@ class TicketManagementOptionsController extends Controller
                 ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->name])
             : [];
 
-        $statuses = Gate::allows('updateStatus', $ticket)
-            ? collect(TicketStatus::cases())
-                ->filter(fn (TicketStatus $status) => $ticket->status->canTransitionTo($status))
-                ->pluck('value')->values()
-            : [];
+        $statuses = collect($ticket->status->allowedTransitions())
+            ->filter(fn (TicketStatus $status) => Gate::allows('transition', [$ticket, $status]))
+            ->map(fn (TicketStatus $status) => $status->value)
+            ->values();
 
         return response()->json([
             'data' => [

@@ -9,6 +9,7 @@ use App\Models\TicketComment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class TicketCommentController extends Controller
 {
@@ -47,6 +48,8 @@ class TicketCommentController extends Controller
             $ticket = Ticket::query()
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
+
+            Gate::authorize('comment', $ticket);
 
             if ($ticket->status === TicketStatus::Closed) {
                 abort(409, 'Cannot comment on a closed ticket.');

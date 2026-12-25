@@ -1,3 +1,4 @@
+import { ticketLabels, visibleTo } from '../config/ticketAccess'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useTicketData } from '../hooks/useTicketData'
@@ -28,7 +29,9 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
     retry,
   } = useTicketData<TicketPage>('/api/tickets?' + query)
   const Heading = recent ? 'h2' : 'h1'
-  const title = user?.role === 'requester' ? 'My tickets' : 'All tickets'
+  if (!user) return null
+  const title = ticketLabels[user.role]
+  const mismatch = result?.data.some((ticket) => !visibleTo(user, ticket))
 
   function goTo(next: number) {
     const nextPage = new URLSearchParams(filters)
@@ -56,13 +59,15 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
             <Icon name="refresh" />
             Refresh
           </button>
-          <Link
-            className="ticket-primary"
-            to="/tickets/new"
-            state={{ list: recent ? '' : params.toString() }}
-          >
-            <span aria-hidden="true">＋</span>Create ticket
-          </Link>
+          {user.role === 'requester' && (
+            <Link
+              className="ticket-primary"
+              to="/tickets/new"
+              state={{ list: recent ? '' : params.toString() }}
+            >
+              <span aria-hidden="true">＋</span>Create ticket
+            </Link>
+          )}
         </div>
       </div>
       {!recent && (
@@ -73,7 +78,12 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
         />
       )}
       <div className="divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900">
-        {error ? (
+        {mismatch ? (
+          <p role="alert" className="p-6 text-rose-300">
+            The server returned tickets outside your access. Refresh and contact
+            an administrator if this continues.
+          </p>
+        ) : error ? (
           <div role="alert" className="p-6 text-rose-300">
             {error}
           </div>
@@ -129,7 +139,7 @@ export default function TicketList({ recent = false }: { recent?: boolean }) {
           ))
         )}
       </div>
-      {!recent && result && (
+      {!recent && !mismatch && result && (
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <p aria-live="polite" className="mr-auto text-slate-300">
             {result.meta.total} total · Page {page}

@@ -128,7 +128,9 @@ function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/tickets" element={<TicketsPage />} />
-          <Route path="/tickets/new" element={<CreateTicketPage />} />
+          <Route path="/tickets/new" element={
+            user?.role === 'requester' ? <CreateTicketPage /> : <Navigate to="/tickets" replace />
+          } />
           <Route path="/tickets/:id" element={<TicketDetailsPage />} />
           <Route path="/account" element={<AccountPage />} />
         </Route>

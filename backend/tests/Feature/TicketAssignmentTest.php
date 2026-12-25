@@ -72,14 +72,15 @@ class TicketAssignmentTest extends DatabaseTestCase
         ]);
     }
 
-    public function test_technician_can_assign_ticket_to_self(): void
+    public function test_technician_cannot_assign_ticket_to_self(): void
     {
         $this->actingAs($this->technician, 'web')
             ->patchJson($this->endpoint(), [
                 'assigned_to' => $this->technician->id,
             ])
-            ->assertOk()
-            ->assertJsonPath('data.assigned_to', $this->technician->id);
+            ->assertForbidden();
+
+        $this->assertNull($this->ticket->refresh()->assigned_to);
     }
 
     public function test_requester_cannot_assign_ticket(): void
@@ -199,7 +200,7 @@ class TicketAssignmentTest extends DatabaseTestCase
 
     public function test_assignment_does_not_change_ticket_status(): void
     {
-        $this->actingAs($this->technician, 'web')
+        $this->actingAs($this->administrator, 'web')
             ->patchJson($this->endpoint(), [
                 'assigned_to' => $this->technician->id,
             ])

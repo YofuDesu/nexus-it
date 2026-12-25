@@ -13,6 +13,7 @@ use App\Services\TicketActivityLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 
@@ -35,7 +36,13 @@ class TicketController extends Controller
             ]);
 
         if (! $user->can('viewAll', Ticket::class)) {
-            $query->where('requester_id', $user->id);
+            $column = match ($user->role?->slug) {
+                'technician' => 'assigned_to',
+                'requester' => 'requester_id',
+                default => abort(403),
+            };
+
+            $query->where($column, $user->id);
         }
 
         if (isset($filters['status'])) {
@@ -282,6 +289,8 @@ class TicketController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($ticket->id);
 
+            // Assignment may have changed since the form request was authorized.
+            Gate::authorize('updateStatus', $ticket);
             $currentStatus = $ticket->status;
 
             if (! $currentStatus->canTransitionTo($newStatus)) {
@@ -290,6 +299,8 @@ class TicketController extends Controller
                     "Cannot transition from {$currentStatus->value} to {$newStatus->value}."
                 );
             }
+
+            Gate::authorize('transition', [$ticket, $newStatus]);
 
             $ticket->status = $newStatus;
 

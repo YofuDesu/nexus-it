@@ -6,7 +6,20 @@ import TicketList from '../components/TicketList'
 export default function DashboardPage() {
   const { user } = useAuth()
   if (!user) return null
-  const requester = user.role === 'requester'
+  const overview = {
+    requester: [
+      'Track your support requests and see their latest status.',
+      'View my tickets',
+    ],
+    technician: [
+      'Work on requests assigned to you and record their progress.',
+      'View assigned tickets',
+    ],
+    administrator: [
+      'Set priorities, assign technicians and review resolutions.',
+      'View all tickets',
+    ],
+  }[user.role]
 
   return (
     <>
@@ -79,15 +92,13 @@ export default function DashboardPage() {
             Welcome, {user.name.trim().split(/\s+/)[0]}
           </h1>
           <p className="mt-3 text-sm text-slate-300 sm:text-base">
-            {requester
-              ? 'Track your support requests and see their latest status.'
-              : 'Review incoming requests and check technician assignments.'}
+            {overview[0]}
           </p>
           <Link
             to="/tickets"
             className="mt-6 inline-flex items-center gap-3 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500"
           >
-            {requester ? 'View my tickets' : 'View all tickets'}
+            {overview[1]}
             <Icon name="arrow" />
           </Link>
         </div>

@@ -69,19 +69,29 @@ class TicketListingTest extends DatabaseTestCase
             ->assertJsonPath('meta.total', 1);
     }
 
-    public function test_technician_can_list_all_tickets(): void
+    public function test_technician_only_lists_assigned_tickets(): void
     {
-        $technician = User::factory()
-            ->withRole('technician')
-            ->create();
+        $technician = User::factory()->withRole('technician')->create();
+        $other = User::factory()->withRole('technician')->create();
+
+        $mine = $this->createTicket($this->requester);
+        $mine->technician()->associate($technician);
+        $mine->save();
+
+        $theirs = $this->createTicket($this->anotherRequester);
+        $theirs->technician()->associate($other);
+        $theirs->save();
 
         $this->createTicket($this->requester);
-        $this->createTicket($this->anotherRequester);
 
-        $this->actingAs($technician, 'web')
-            ->getJson('/api/tickets')
-            ->assertOk()
-            ->assertJsonCount(2, 'data');
+        foreach (['', '?search=computer&per_page=1'] as $query) {
+            $this->actingAs($technician, 'web')
+                ->getJson('/api/tickets'.$query)
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id', $mine->id)
+                ->assertJsonPath('meta.total', 1);
+        }
     }
 
     public function test_administrator_can_list_all_tickets(): void

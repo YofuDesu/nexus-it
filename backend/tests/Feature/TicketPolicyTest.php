@@ -63,11 +63,13 @@ class TicketPolicyTest extends DatabaseTestCase
         );
     }
 
-    public function test_technician_can_view_any_ticket(): void
+    public function test_technician_requires_assignment(): void
     {
-        $this->assertTrue(
-            $this->technician->can('view', $this->ticket)
-        );
+        $this->assertFalse($this->technician->can('viewAll', Ticket::class));
+        $this->assertFalse($this->technician->can('view', $this->ticket));
+
+        $this->ticket->technician()->associate($this->technician);
+        $this->assertTrue($this->technician->can('view', $this->ticket));
     }
 
     public function test_administrator_can_view_any_ticket(): void
@@ -77,13 +79,11 @@ class TicketPolicyTest extends DatabaseTestCase
         );
     }
 
-    public function test_all_roles_can_create_tickets(): void
+    public function test_only_requesters_can_create_tickets(): void
     {
-        foreach ($this->users() as $user) {
-            $this->assertTrue(
-                $user->can('create', Ticket::class)
-            );
-        }
+        $this->assertTrue($this->requester->can('create', Ticket::class));
+        $this->assertFalse($this->technician->can('create', Ticket::class));
+        $this->assertFalse($this->administrator->can('create', Ticket::class));
     }
 
     public function test_all_roles_can_access_ticket_listing(): void
@@ -104,13 +104,12 @@ class TicketPolicyTest extends DatabaseTestCase
         }
     }
 
-    public function test_technician_can_manage_tickets(): void
+    public function test_assignee_can_work_but_cannot_triage(): void
     {
-        foreach (['assign', 'updateStatus', 'updatePriority'] as $ability) {
-            $this->assertTrue(
-                $this->technician->can($ability, $this->ticket)
-            );
-        }
+        $this->ticket->technician()->associate($this->technician);
+        $this->assertTrue($this->technician->can('updateStatus', $this->ticket));
+        $this->assertFalse($this->technician->can('assign', $this->ticket));
+        $this->assertFalse($this->technician->can('updatePriority', $this->ticket));
     }
 
     public function test_administrator_can_manage_tickets(): void

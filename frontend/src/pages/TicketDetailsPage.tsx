@@ -1,3 +1,4 @@
+import { visibleTo } from '../config/ticketAccess'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import TicketManagement from '../components/tickets/TicketManagement'
@@ -26,7 +27,12 @@ function TicketView({ id }: { id?: string }) {
     valid ? '/api/tickets/' + id : null,
   )
   const ticket = data?.data
-  const problem = valid ? error : 'Invalid ticket number.'
+  const problem =
+    ticket && (!user || !visibleTo(user, ticket))
+      ? 'This ticket is no longer available to you.'
+      : valid
+        ? error
+        : 'Invalid ticket number.'
   return (
     <section>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4 text-sm">
@@ -85,6 +91,7 @@ function TicketView({ id }: { id?: string }) {
               </article>
               {staff && (
                 <TicketManagement
+                  admin={user?.role === 'administrator'}
                   ticket={ticket}
                   onBusy={(saving) => {
                     if (saving) setNotice('')

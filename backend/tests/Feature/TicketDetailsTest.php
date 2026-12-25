@@ -74,11 +74,14 @@ class TicketDetailsTest extends DatabaseTestCase
             ->assertJsonMissingPath('data');
     }
 
-    public function test_technician_can_view_ticket_details(): void
+    public function test_assigned_technician_can_view_ticket_details(): void
     {
         $technician = User::factory()
             ->withRole('technician')
             ->create();
+
+        $this->ticket->technician()->associate($technician);
+        $this->ticket->save();
 
         $this->actingAs($technician, 'web')
             ->getJson($this->endpoint())

@@ -34,6 +34,7 @@ class TicketManagementOptionsTest extends DatabaseTestCase
             'category_id' => TicketCategory::query()->firstOrFail()->id,
         ]);
         $this->ticket->requester()->associate($this->requester);
+        $this->ticket->technician()->associate($this->technician);
         $this->ticket->save();
     }
 
@@ -60,31 +61,31 @@ class TicketManagementOptionsTest extends DatabaseTestCase
         $this->actingAs($admin, 'web')->getJson($this->endpoint())
             ->assertOk()
             ->assertJsonPath('data.can_assign', true)
+            ->assertJsonPath('data.statuses', [])
+            ->assertJsonPath('data.priorities', array_column(TicketPriority::cases(), 'value'))
             ->assertJsonPath('data.technicians', [
                 ['id' => $this->technician->id, 'name' => $this->technician->name],
             ]);
     }
 
-    public function test_technician_receives_priorities_and_valid_transitions(): void
+    public function test_assignee_receives_only_work_transitions(): void
     {
         $this->actingAs($this->technician, 'web');
 
         foreach (TicketStatus::cases() as $current) {
             $this->ticket->status = $current;
             $this->ticket->save();
-
-            $expected = [];
-            foreach (TicketStatus::cases() as $next) {
-                if ($current->canTransitionTo($next)) {
-                    $expected[] = $next->value;
-                }
-            }
+            $expected = match ($current) {
+                TicketStatus::Open, TicketStatus::Pending => ['in_progress'],
+                TicketStatus::InProgress => ['pending', 'resolved'],
+                TicketStatus::Resolved, TicketStatus::Closed => [],
+            };
 
             $this->getJson($this->endpoint())->assertOk()
                 ->assertJsonPath('data.statuses', $expected)
-                ->assertJsonPath('data.priorities', in_array($current, [
-                    TicketStatus::Resolved, TicketStatus::Closed,
-                ], true) ? [] : array_column(TicketPriority::cases(), 'value'));
+                ->assertJsonPath('data.can_assign', false)
+                ->assertJsonPath('data.technicians', [])
+                ->assertJsonPath('data.priorities', []);
         }
     }
 
@@ -93,11 +94,11 @@ class TicketManagementOptionsTest extends DatabaseTestCase
         $this->ticket->status = TicketStatus::Resolved;
         $this->ticket->save();
 
-        $this->actingAs($this->technician, 'web')->getJson($this->endpoint())
+        $this->actingAs(User::factory()->withRole('administrator')->create(), 'web')->getJson($this->endpoint())
             ->assertOk()
             ->assertJsonPath('data.can_assign', true)
             ->assertJsonPath('data.priorities', [])
-            ->assertJsonPath('data.statuses', fn (array $values) => in_array('in_progress', $values, true));
+            ->assertJsonPath('data.statuses', ['closed', 'in_progress']);
     }
 
     public function test_closed_ticket_hides_assignment_options_and_priority(): void
@@ -105,7 +106,7 @@ class TicketManagementOptionsTest extends DatabaseTestCase
         $this->ticket->status = TicketStatus::Closed;
         $this->ticket->save();
 
-        $this->actingAs($this->technician, 'web')->getJson($this->endpoint())
+        $this->actingAs(User::factory()->withRole('administrator')->create(), 'web')->getJson($this->endpoint())
             ->assertOk()
             ->assertJsonPath('data.can_assign', false)
             ->assertJsonPath('data.technicians', [])
