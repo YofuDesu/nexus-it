@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useSessionGuard } from '../hooks/useSessionGuard'
 import { AuthContext } from './AuthContext'
 import {
   AuthApiError,
@@ -23,6 +24,8 @@ export default function AuthProvider({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
+
+  const announceChange = useSessionGuard(user)
 
   useEffect(() => {
     let active = true
@@ -55,6 +58,7 @@ export default function AuthProvider({
   async function signIn(credentials: LoginCredentials) {
     const response = await login(credentials)
 
+    announceChange()
     setUser(response.user)
     setError('')
   }
@@ -65,9 +69,11 @@ export default function AuthProvider({
 
     try {
       await logout()
+      announceChange()
       setUser(null)
     } catch (error) {
       if (error instanceof AuthApiError && error.status === 401) {
+        announceChange()
         setUser(null)
       } else {
         setError('Logout failed. Please try again.')

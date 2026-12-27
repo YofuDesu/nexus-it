@@ -89,11 +89,16 @@ async function request<T>(
 
   const response = await fetch(path, {
     ...options,
+    cache: 'no-store',
     credentials: 'same-origin',
     headers,
   })
 
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new AuthApiError('Service unavailable. Please try again.', response.status)
+    }
+
     const error = (await response
       .json()
       .catch(() => null)) as ErrorResponse | null
