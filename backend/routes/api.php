@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KnowledgeArticleController;
 use App\Http\Controllers\KnowledgeCategoryController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TicketCommentController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketNoteController;
@@ -31,6 +32,14 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware('role:administrator')->controller(ReportController::class)->group(function () {
+        Route::get('/activity-logs', 'activity');
+        Route::get('/reports/{report}', 'index')->whereIn('report', ['tickets', 'assets', 'maintenance']);
+        Route::get('/reports/{report}/export', 'export')
+            ->whereIn('report', ['activity', 'tickets', 'assets', 'maintenance'])
+            ->middleware('throttle:10,1,report-download');
+    });
+
     Route::prefix('dashboard')->group(function () {
         Route::get('/summary', [DashboardController::class, 'summary']);
         Route::get('/trends', [DashboardController::class, 'trends']);
