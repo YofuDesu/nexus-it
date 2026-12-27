@@ -11,7 +11,7 @@ export default function AccountPage() {
       <dl className="my-6 divide-y divide-slate-800 rounded-2xl border border-slate-800 bg-slate-900 px-6">
         {[
           ['Name', user.name],
-          ['Email address', user.email],
+          ['Email address', '••••••@•••••• (hidden)'],
           ['Role', roleLabels[user.role]],
         ].map(([field, value]) => (
           <div key={field} className="grid gap-1 py-5 sm:grid-cols-[10rem_1fr]">

@@ -65,7 +65,7 @@ export default function UserMenu({ user }: { user: User }) {
         <div className="absolute right-0 top-full mt-2 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain w-68 max-w-[88vw] rounded-xl border border-slate-700 bg-slate-900 p-2 text-sm shadow-2xl">
           <div className="mb-1 border-b border-slate-700 p-3 wrap-anywhere">
             <p className="font-semibold">{user.name}</p>
-            <p className="text-slate-400">{user.email}</p>
+            <p className="text-slate-400">Email hidden</p>
           </div>
           <Link
             to="/account"
