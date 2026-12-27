@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Nexus IT | Dashboard and analytics",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "summary",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/summary",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected authenticated status', () => pm.expect([200]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "trends?days=7",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/trends?days=7",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected authenticated status', () => pm.expect([200]).to.include(pm.response.code));",
+              "pm.test('Every day included', () => pm.expect(pm.response.json().data.daily.length).to.eql(7));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "trends?days=30",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/trends?days=30",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected authenticated status', () => pm.expect([200]).to.include(pm.response.code));",
+              "pm.test('Every day included', () => pm.expect(pm.response.json().data.daily.length).to.eql(30));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "trends?days=90",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/trends?days=90",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected authenticated status', () => pm.expect([200]).to.include(pm.response.code));",
+              "pm.test('Every day included', () => pm.expect(pm.response.json().data.daily.length).to.eql(90));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "workload?page=1&per_page=10",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/workload?page=1&per_page=10",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected authenticated status', () => pm.expect([200, 403]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "trends?days=8",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/trends?days=8",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{baseUrl}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected authenticated status', () => pm.expect([422]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
