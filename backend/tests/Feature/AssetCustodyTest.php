@@ -112,6 +112,18 @@ class AssetCustodyTest extends DatabaseTestCase
         $this->assertDatabaseCount('asset_activities', 0);
     }
 
+    public function test_unapproved_accounts_cannot_receive_equipment(): void
+    {
+        $this->actingAs($this->admin, 'web');
+        foreach (['pending', 'rejected'] as $status) {
+            $person = User::factory()->create(['approval_status' => $status]);
+            $this->getJson($this->url.'/recipients')->assertOk()->assertJsonMissing(['id' => $person->id]);
+            $this->postJson($this->url.'/assignments', $this->context($this->state()) + [
+                'user_id' => $person->id,
+            ])->assertUnprocessable()->assertJsonValidationErrors('user_id');
+        }
+    }
+
     public function test_recipient_lookup_filters_without_account_secrets(): void
     {
         $this->actingAs($this->admin, 'web')->getJson($this->url.'/recipients?role=technician')

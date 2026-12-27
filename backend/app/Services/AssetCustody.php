@@ -61,7 +61,7 @@ final class AssetCustody
                     : null;
 
                 $ids = [$actor->id, $data['user_id'] ?? null, $data['technician_id'] ?? null];
-                $users = User::query()->whereKey(array_values(array_filter($ids)))
+                $users = User::query()->where('approval_status', 'approved')->whereKey(array_values(array_filter($ids)))
                     ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $actor = $users->get($actor->id);
                 abort_unless($actor, 403);

@@ -34,14 +34,14 @@ export default function NotificationsPage() {
         ? 'You’re all caught up.'
         : filter === 'read'
           ? 'No read notifications yet.'
-          : 'Ticket updates will appear here.'
+          : 'New notifications will appear here.'
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <header className="welcome flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-400/20 p-5 sm:p-8">
         <div>
           <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-blue-200">
             <Icon name="bell" />
-            Ticket updates
+            Inbox
           </div>
           <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
           <p role="status" className="mt-2 text-sm text-slate-300">

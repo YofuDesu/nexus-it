@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountApprovalController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetCustodyController;
 use App\Http\Controllers\AssetHistoryController;
@@ -32,6 +33,11 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('account-approvals')->middleware('role:administrator')->group(function () {
+        Route::get('/', [AccountApprovalController::class, 'index']);
+        Route::post('/{id}', [AccountApprovalController::class, 'decide'])->whereNumber('id');
+    });
+
     Route::middleware('role:administrator')->controller(ReportController::class)->group(function () {
         Route::get('/activity-logs', 'activity');
         Route::get('/reports/{report}', 'index')->whereIn('report', ['tickets', 'assets', 'maintenance']);

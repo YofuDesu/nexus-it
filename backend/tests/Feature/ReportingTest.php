@@ -166,6 +166,9 @@ final class ReportingTest extends DatabaseTestCase
         $id = $this->postJson('/api/auth/register', $credentials + [
             'name' => 'Sample User', 'password_confirmation' => $secret,
         ])->assertCreated()->json('user.id');
+        $this->actingAs($this->admin, 'web')
+            ->postJson('/api/account-approvals/'.$id, ['decision' => 'approved'])->assertOk();
+        Auth::forgetGuards();
         $this->postJson('/api/auth/login', $credentials)->assertOk();
         $this->postJson('/api/auth/logout')->assertOk();
         foreach (['registered', 'login', 'logout'] as $event) {

@@ -28,7 +28,7 @@ class AssetCustodyController extends Controller
             'page' => ['sometimes', 'integer', 'between:1,1000000'],
         ]);
 
-        $users = User::query()->with('role:id,slug')
+        $users = User::query()->where('approval_status', 'approved')->with('role:id,slug')
             ->whereHas('role', fn ($query) => $query->whereIn('slug', isset($filters['role'])
                 ? [$filters['role']]
                 : ['administrator', 'technician', 'requester']));

@@ -9,6 +9,10 @@ import {
 
 const refreshEvent = 'nexus:inbox-changed'
 
+export function refreshNotifications() {
+  window.dispatchEvent(new Event(refreshEvent))
+}
+
 interface Snapshot {
   query: string | null
   page?: InboxPage
@@ -66,7 +70,7 @@ export function useNotifications(query: string | null) {
 
   function retry() {
     setFailure(undefined)
-    window.dispatchEvent(new Event(refreshEvent))
+    refreshNotifications()
   }
 
   async function read(id: number | 'all') {
@@ -81,7 +85,7 @@ export function useNotifications(query: string | null) {
     } finally {
       locked.current = false
       setPending(undefined)
-      window.dispatchEvent(new Event(refreshEvent))
+      refreshNotifications()
     }
   }
 

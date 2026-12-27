@@ -1,3 +1,4 @@
+import AuthInput from '../components/AuthInput'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AuthApiError } from '../services/authService'
@@ -70,7 +71,7 @@ export default function LoginPage({
               role="status"
               className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-400"
             >
-              Account created successfully. You can now sign in.
+              Request submitted. You can sign in once an administrator approves your account.
             </p>
           )}
 
@@ -90,7 +91,7 @@ export default function LoginPage({
                 Email address
               </label>
 
-              <input
+              <AuthInput
                 id="email"
                 name="email"
                 type="email"
@@ -109,7 +110,7 @@ export default function LoginPage({
                 Password
               </label>
 
-              <input
+              <AuthInput
                 id="password"
                 name="password"
                 type="password"

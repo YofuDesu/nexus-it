@@ -60,6 +60,11 @@ final class Dashboard
                 ])->all(),
         ];
 
+        if ($user->role?->slug === 'administrator') {
+            $data['pending_approvals'] = User::query()->where('approval_status', 'pending')
+                ->whereHas('role', fn ($role) => $role->where('slug', 'requester'))->count();
+        }
+
         $admin = $user->can('viewAll', Ticket::class);
         if ($admin) {
             $data['tickets']['unassigned_active'] = $active->whereNull('assigned_to')->count();

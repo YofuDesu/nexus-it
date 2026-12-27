@@ -3,6 +3,7 @@ import type { Status } from './assets'
 
 export interface Overview {
   generated_at: string
+  pending_approvals?: number
   tickets: {
     total: number
     active: number

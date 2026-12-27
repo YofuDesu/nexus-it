@@ -168,6 +168,15 @@ function OverviewPanels({
   const summary = data?.data
   return (
     <>
+      {role === 'administrator' && Boolean(summary?.pending_approvals) && (
+        <Link
+          to="/account-approvals"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-800 bg-blue-950/40 px-5 py-4 text-sm text-blue-100 hover:border-blue-500"
+        >
+          <span>Accounts awaiting approval ({summary?.pending_approvals})</span>
+          <span className="font-semibold text-blue-300">Review requests →</span>
+        </Link>
+      )}
       {summary ? (
         <Metrics summary={summary} role={role} />
       ) : (

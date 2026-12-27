@@ -25,6 +25,7 @@ export function navigation(role: Role) {
     ]),
     { to: '/knowledge-base', label: 'Knowledge base', icon: 'book' },
     ...(role === 'administrator' ? [
+      { to: '/account-approvals', label: 'Account approvals', icon: 'approve' } as const,
       { to: '/activity-logs', label: 'Activity logs', icon: 'history' } as const,
       { to: '/reports', label: 'Reports', icon: 'reports' } as const,
     ] : []),
