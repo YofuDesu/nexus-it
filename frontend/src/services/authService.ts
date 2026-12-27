@@ -166,3 +166,7 @@ export async function getCurrentUser(): Promise<User | null> {
 export function logout(): Promise<MessageResponse> {
   return post<MessageResponse>('/api/auth/logout')
 }
+
+export function decideRegistration(id: number, decision: 'approved' | 'rejected') {
+  return post<MessageResponse>('/api/account-approvals/' + id, { decision })
+}

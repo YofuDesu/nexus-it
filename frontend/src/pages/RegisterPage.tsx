@@ -1,3 +1,4 @@
+import AuthInput from '../components/AuthInput'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AuthApiError, register } from '../services/authService'
@@ -117,7 +118,7 @@ export default function RegisterPage({
           </h2>
 
           <p className="mt-2 text-sm text-slate-400">
-            Register to access your IT service desk.
+            An administrator reviews every request before you can sign in.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -139,7 +140,7 @@ export default function RegisterPage({
                   {field.label}
                 </label>
 
-                <input
+                <AuthInput
                   id={field.name}
                   name={field.name}
                   type={field.type}
@@ -187,7 +188,7 @@ export default function RegisterPage({
               disabled={loading}
               className="w-full rounded-lg bg-blue-600 p-3 font-medium transition-colors hover:bg-blue-500 disabled:opacity-50"
             >
-              {loading ? 'Creating account...' : 'Create account'}
+              {loading ? 'Submitting...' : 'Request access'}
             </button>
           </form>
 

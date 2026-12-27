@@ -35,6 +35,7 @@ class RegisterRequest extends FormRequest
                     }
                 },
             ],
+            'approval_status' => ['prohibited'],
             'role_id' => ['prohibited'],
             'role' => ['prohibited'],
         ];

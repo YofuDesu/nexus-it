@@ -43,6 +43,18 @@ class DashboardTest extends DatabaseTestCase
         $this->actingAs($user, 'web');
     }
 
+    public function test_only_admins_see_pending_account_count(): void
+    {
+        User::factory()->create(['approval_status' => 'pending']);
+        User::factory()->create(['approval_status' => 'rejected']);
+        $this->loginAsUser($this->admin);
+        $this->getJson(self::SUMMARY)->assertOk()->assertJsonPath('data.pending_approvals', 1);
+        foreach ([$this->owner, $this->tech] as $user) {
+            $this->loginAsUser($user);
+            $this->getJson(self::SUMMARY)->assertOk()->assertJsonMissingPath('data.pending_approvals');
+        }
+    }
+
     private function ticket(array $fields = []): Ticket
     {
         $ticket = new Ticket();
