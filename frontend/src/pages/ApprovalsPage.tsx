@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { refreshNotifications } from '../hooks/useNotifications'
 import { AuthApiError, decideRegistration } from '../services/authService'
 import { useTicketData as useApiData } from '../hooks/useTicketData'
 import { usePageFocus } from '../hooks/usePageFocus'
@@ -23,12 +25,20 @@ const approve = button + ' bg-blue-600 hover:bg-blue-500'
 const reject = button + ' border border-rose-700 text-rose-300 hover:bg-rose-950'
 
 export default function ApprovalsPage() {
+  const [params] = useSearchParams()
+  const applicant = params.get('applicant')
+  const focus = applicant && /^[1-9][0-9]*$/.test(applicant) ? applicant : null
+  return <ApprovalQueue key={focus ?? 'all'} applicant={focus} />
+}
+
+function ApprovalQueue({ applicant }: { applicant: string | null }) {
   const [page, setPage] = useState(1)
   const [choice, setChoice] = useState<Choice | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
-  const { data, error, retry } = useApiData<Queue>('/api/account-approvals?page=' + page)
+  const url = '/api/account-approvals?page=' + page + (applicant ? '&applicant=' + applicant : '')
+  const { data, error, retry } = useApiData<Queue>(url)
   const { target, requestFocus } = usePageFocus(Boolean(data || error))
 
   function load(next: number) {
@@ -53,6 +63,7 @@ export default function ApprovalsPage() {
         : 'Unable to confirm the result. Refresh the list before trying again.')
       load(page)
     } finally {
+      refreshNotifications()
       setBusy(false)
     }
   }
@@ -72,6 +83,11 @@ export default function ApprovalsPage() {
           load(1)
         }}>Refresh</button>
       </header>
+      {applicant && (
+        <Link to="/account-approvals" className="inline-block text-sm font-semibold text-blue-300 hover:underline">
+          ← All pending requests
+        </Link>
+      )}
       {notice && <p role="status" className="text-emerald-300">{notice}</p>}
       {(failure || error) && <p role="alert" className="text-rose-300">{failure || error}</p>}
       <div ref={target} tabIndex={-1} className="scroll-mt-24 rounded-xl border border-slate-800 bg-slate-900">
@@ -81,7 +97,9 @@ export default function ApprovalsPage() {
             <h2 className="p-5 font-semibold">Pending requests ({data.meta.total})</h2>
             {!data.data.length && (
               <p className="px-5 pb-6 text-slate-400">
-                {page === 1 ? 'No accounts are waiting for review.' : 'No more requests on this page.'}
+                {applicant
+                  ? 'This request is no longer pending.'
+                  : page === 1 ? 'No accounts are waiting for review.' : 'No more requests on this page.'}
               </p>
             )}
             <ul className="divide-y divide-slate-800">

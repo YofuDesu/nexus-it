@@ -62,6 +62,9 @@ export default function NotificationBell() {
           </span>
         )}
       </button>
+      <span role="status" className="sr-only">
+        {count !== undefined && count + ' unread notifications'}
+      </span>
       {open && (
         <section
           id="recent-notifications"

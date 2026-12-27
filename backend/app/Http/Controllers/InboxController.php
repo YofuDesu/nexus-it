@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\InboxEvent;
 use App\Models\InboxNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +31,8 @@ class InboxController extends Controller
             'data' => $page->getCollection()->map(fn (InboxNotification $item) => [
                 'id' => $item->id,
                 'ticket_id' => $item->ticket_id,
+                ...($item->event === InboxEvent::AccountPending
+                    ? ['applicant_id' => $item->source_id] : []),
                 'event' => $item->event->value,
                 'message' => $item->event->message($item->ticket_id, $item->value),
                 'created_at' => $item->created_at,

@@ -2,7 +2,8 @@ import { AuthApiError, initializeCsrf } from './authService'
 
 export interface InboxItem {
   id: number
-  ticket_id: number
+  ticket_id: number | null
+  applicant_id?: number
   event: string
   message: string
   created_at: string

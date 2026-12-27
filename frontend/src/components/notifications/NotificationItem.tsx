@@ -3,6 +3,7 @@ import type { InboxItem } from '../../services/notifications'
 import Icon from '../layout/Icon'
 
 const events = {
+  account_pending: ['Account approval', 'approve', 'bg-indigo-400/10 text-indigo-300'],
   ticket_created: ['New ticket', 'ticket', 'bg-sky-400/10 text-sky-300'],
   ticket_assigned: ['Assignment', 'user', 'bg-violet-400/10 text-violet-300'],
   priority_changed: ['Priority', 'ticket', 'bg-amber-400/10 text-amber-300'],
@@ -46,7 +47,9 @@ export default function NotificationItem({
       </span>
       <Link
         className="min-w-0 flex-1 rounded-lg"
-        to={'/tickets/' + item.ticket_id}
+        to={item.event === 'account_pending'
+          ? '/account-approvals?applicant=' + item.applicant_id
+          : '/tickets/' + item.ticket_id}
         onClick={(e) => {
           if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
           if (unread) onRead()

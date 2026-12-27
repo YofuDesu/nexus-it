@@ -6,6 +6,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\ApprovalInbox;
 use App\Services\AuditLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    public function register(RegisterRequest $request): JsonResponse
+    public function register(RegisterRequest $request, ApprovalInbox $inbox): JsonResponse
     {
         $data = $request->validated();
 
@@ -30,8 +31,9 @@ class AuthController extends Controller
 
         $user->approval_status = 'pending';
         $user->role()->associate($role);
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user, $inbox) {
             $user->saveOrFail();
+            $inbox->requested($user);
             AuditLog::record($user, 'auth', 'registered', $user->id);
         });
 

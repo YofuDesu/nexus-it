@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum InboxEvent: string
 {
+    case AccountPending = 'account_pending';
     case Created = 'ticket_created';
     case Assigned = 'ticket_assigned';
     case Status = 'status_changed';
@@ -11,11 +12,12 @@ enum InboxEvent: string
     case Comment = 'public_comment';
     case Note = 'internal_note';
 
-    public function message(int $ticket, ?string $value): string
+    public function message(?int $ticket, ?string $value): string
     {
         $label = str_replace('_', ' ', (string) $value);
 
         return match ($this) {
+            self::AccountPending => 'A new requester account needs your approval.',
             self::Created => "Ticket #{$ticket} needs triage.",
             self::Assigned => "Ticket #{$ticket} was assigned to you.",
             self::Status => "Ticket #{$ticket} changed status to {$label}.",
