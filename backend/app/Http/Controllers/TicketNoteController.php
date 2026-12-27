@@ -6,6 +6,7 @@ use App\Enums\TicketStatus;
 use App\Http\Requests\StoreTicketNoteRequest;
 use App\Models\Ticket;
 use App\Models\TicketComment;
+use App\Services\TicketInbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Gate;
 
 class TicketNoteController extends Controller
 {
+    public function __construct(private readonly TicketInbox $inbox) {}
+
     public function index(Request $request, Ticket $ticket): JsonResponse
     {
         $filters = $request->validate([
@@ -73,7 +76,10 @@ class TicketNoteController extends Controller
             $note->ticket()->associate($ticket);
             $note->author()->associate($request->user());
             $note->is_internal = true;
-            $note->save();
+            if (! $note->save()) {
+                throw new \RuntimeException('Unable to save ticket note.');
+            }
+            $this->inbox->comment($ticket, $note);
 
             return $note->load('author:id,name');
         });

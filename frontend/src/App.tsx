@@ -18,6 +18,7 @@ import AssetFormPage from './pages/AssetFormPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import AppLayout from './layouts/AppLayout'
+import NotificationsPage from './pages/NotificationsPage'
 import AccountPage from './pages/AccountPage'
 import TicketsPage from './pages/TicketsPage'
 import CreateTicketPage from './pages/CreateTicketPage'
@@ -163,6 +164,7 @@ function App() {
             user?.role === 'administrator'
               ? <KnowledgeCategoriesPage /> : <Navigate to="/knowledge-base" replace />
           } />
+          <Route path="/notifications" element={<NotificationsPage key={user?.id} />} />
           <Route path="/account" element={<AccountPage />} />
         </Route>
       </Route>

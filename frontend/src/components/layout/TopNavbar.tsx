@@ -2,6 +2,7 @@ import { useLocation } from 'react-router'
 import { navigation } from '../../config/navigation'
 import type { User } from '../../services/authService'
 import Icon from './Icon'
+import NotificationBell from '../notifications/NotificationBell'
 import UserMenu from './UserMenu'
 
 interface Props {
@@ -58,7 +59,10 @@ export default function TopNavbar({
                   : 'Workspace')}
         </span>
       </div>
-      <UserMenu key={pathname} user={user} />
+      <div className="flex shrink-0 items-center gap-1 sm:gap-4">
+        <NotificationBell key={user.id + ':' + user.role + ':' + pathname} />
+        <UserMenu key={pathname} user={user} />
+      </div>
     </header>
   )
 }
