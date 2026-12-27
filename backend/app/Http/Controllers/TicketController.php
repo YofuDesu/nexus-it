@@ -9,6 +9,7 @@ use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketStatusRequest;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Queries\VisibleTickets;
 use App\Services\TicketActivityLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -28,22 +29,12 @@ class TicketController extends Controller
         $user = $request->user();
         $filters = $request->validated();
 
-        $query = Ticket::query()
+        $query = VisibleTickets::forUser($user)
             ->with([
                 'requester:id,name',
                 'technician:id,name',
                 'category:id,name,slug',
             ]);
-
-        if (! $user->can('viewAll', Ticket::class)) {
-            $column = match ($user->role?->slug) {
-                'technician' => 'assigned_to',
-                'requester' => 'requester_id',
-                default => abort(403),
-            };
-
-            $query->where($column, $user->id);
-        }
 
         if (isset($filters['status'])) {
             $query->where('status', $filters['status']);

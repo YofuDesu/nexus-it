@@ -6,6 +6,7 @@ use App\Http\Controllers\AssetHistoryController;
 use App\Http\Controllers\AssetLifecycleController;
 use App\Http\Controllers\AssetTicketController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InboxController;
 use App\Http\Controllers\KnowledgeArticleController;
 use App\Http\Controllers\KnowledgeCategoryController;
@@ -30,6 +31,12 @@ Route::get('/auth/me', [AuthController::class, 'me'])
     ->middleware('auth:sanctum');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::prefix('dashboard')->group(function () {
+        Route::get('/summary', [DashboardController::class, 'summary']);
+        Route::get('/trends', [DashboardController::class, 'trends']);
+        Route::get('/workload', [DashboardController::class, 'workload']);
+    });
+
     Route::prefix('notifications')->group(function () {
         Route::get('/', [InboxController::class, 'index']);
         Route::get('/unread-count', [InboxController::class, 'unreadCount']);
