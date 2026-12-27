@@ -18,6 +18,7 @@ import AssetFormPage from './pages/AssetFormPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import AppLayout from './layouts/AppLayout'
+import ReportsPage from './pages/ReportsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import AccountPage from './pages/AccountPage'
 import TicketsPage from './pages/TicketsPage'
@@ -164,6 +165,13 @@ function App() {
             user?.role === 'administrator'
               ? <KnowledgeCategoriesPage /> : <Navigate to="/knowledge-base" replace />
           } />
+          {['/activity-logs', '/reports'].map((path) => (
+            <Route key={path} path={path} element={
+              user?.role === 'administrator'
+                ? <ReportsPage key={user.id} />
+                : <Navigate to="/dashboard" replace />
+            } />
+          ))}
           <Route path="/notifications" element={<NotificationsPage key={user?.id} />} />
           <Route path="/account" element={<AccountPage />} />
         </Route>

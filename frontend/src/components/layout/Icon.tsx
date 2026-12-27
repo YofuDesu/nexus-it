@@ -1,4 +1,7 @@
 const paths = {
+  history: 'M3 12a9 9 0 1 1 2 6M3 5v7h7M12 7v5l3 2',
+  reports: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
   bell: 'M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.5 2.5 0 0 0 4 0',
   check: 'M5 12l4 4L19 6',
   message: 'M4 4h16v13H9l-5 4zM8 9h8M8 12h5',

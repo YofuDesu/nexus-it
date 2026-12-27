@@ -41,6 +41,7 @@ final class KnowledgeWriter
             }
             $article->editor()->associate($actor);
             $article->saveOrFail();
+            AuditLog::record($actor, 'article', $existing ? 'updated' : 'created', $article->id);
 
             return $article;
         }, 3);
@@ -68,6 +69,7 @@ final class KnowledgeWriter
             $article->version++;
             $article->editor()->associate($actor);
             $article->saveOrFail();
+            AuditLog::record($actor, 'article', $next->value, $article->id);
 
             return $article;
         }, 3);
@@ -78,9 +80,12 @@ final class KnowledgeWriter
         Gate::forUser($actor)->authorize('manage', KnowledgeArticle::class);
 
         try {
-            return DB::transaction(function () use ($input, $existing) {
+            return DB::transaction(function () use ($actor, $input, $existing) {
                 if (! $existing) {
-                    return KnowledgeCategory::create($input)->refresh();
+                    $category = KnowledgeCategory::create($input)->refresh();
+                    AuditLog::record($actor, 'knowledge_category', 'created', $category->id);
+
+                    return $category;
                 }
 
                 $category = KnowledgeCategory::query()->lockForUpdate()->findOrFail($existing->id);
@@ -97,6 +102,7 @@ final class KnowledgeWriter
 
                 $category->version++;
                 $category->saveOrFail();
+                AuditLog::record($actor, 'knowledge_category', 'updated', $category->id);
 
                 return $category;
             }, 3);

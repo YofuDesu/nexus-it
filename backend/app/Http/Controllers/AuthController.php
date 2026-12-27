@@ -6,6 +6,8 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AuditLog;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
@@ -27,7 +29,10 @@ class AuthController extends Controller
         ]);
 
         $user->role()->associate($role);
-        $user->save();
+        DB::transaction(function () use ($user) {
+            $user->saveOrFail();
+            AuditLog::record($user, 'auth', 'registered', $user->id);
+        });
 
         return response()->json([
             'message' => 'Registration successful.',
@@ -38,6 +43,8 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         if (! Auth::guard('web')->attempt($request->validated())) {
+            AuditLog::record(null, 'auth', 'login_failed');
+
             return response()->json([
                 'message' => 'Invalid email or password.',
             ], 401);
@@ -46,6 +53,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = Auth::guard('web')->user();
+        AuditLog::record($user, 'auth', 'login', $user->id);
 
         return response()->json([
             'message' => 'Login successful.',
@@ -62,10 +70,12 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        $actor = Auth::guard('web')->user();
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        AuditLog::record($actor, 'auth', 'logout', $actor->id);
 
         return response()->json([
             'message' => 'Logout successful.',
