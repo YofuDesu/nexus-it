@@ -1,0 +1,14 @@
+@import 'tailwindcss' source(none);
+@source "./";
+@source "../../portfolio/index.html";
+@source "../components/tickets/StatusBadge.tsx";
+@source "../components/layout/Icon.tsx";
+
+button,
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
